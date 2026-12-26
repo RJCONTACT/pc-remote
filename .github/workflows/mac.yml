@@ -10,7 +10,11 @@ permissions:
   contents: read
 jobs:
   mac:
-    runs-on: macos-15-intel   # Apple silicon ones were often unavailable; the app is built for both either way
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel]   # Apple silicon and Intel. Both are standard machines, free for public projects
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -28,7 +32,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: mac
+          name: ${{ matrix.os }}
           path: |
             dist/PC-Remote-Mac.dmg
             build/mactest/*.png
@@ -41,7 +45,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: mac
+          name: macos-15
       - run: gh release create "$GITHUB_REF_NAME" dist/PC-Remote-Mac.dmg --draft --verify-tag --title "PC Remote ${GITHUB_REF_NAME#v}" --repo "$GITHUB_REPOSITORY"
         env:
           GH_TOKEN: ${{ github.token }}
