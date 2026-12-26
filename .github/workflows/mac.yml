@@ -13,7 +13,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-15-intel]   # Apple silicon and Intel. Both are standard machines, free for public projects
+        # Apple silicon and Intel, both free for public projects. Releases skip Apple silicon, which can queue for a long time; the app is built for both either way
+        os: ${{ fromJSON(startsWith(github.ref, 'refs/tags/') && '["macos-15-intel"]' || '["macos-15", "macos-15-intel"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
@@ -45,7 +46,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: macos-15
+          name: macos-15-intel
       - run: gh release create "$GITHUB_REF_NAME" dist/PC-Remote-Mac.dmg --draft --verify-tag --title "PC Remote ${GITHUB_REF_NAME#v}" --repo "$GITHUB_REPOSITORY"
         env:
           GH_TOKEN: ${{ github.token }}
