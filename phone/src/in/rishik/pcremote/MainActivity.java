@@ -47,7 +47,7 @@ public class MainActivity extends Activity implements SensorEventListener, Link.
                 return c;
             }
         };
-        web.setBackgroundColor(0xFF0A1322);
+        web.setBackgroundColor(0xFF141414);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
         largeText();
@@ -228,6 +228,15 @@ public class MainActivity extends Activity implements SensorEventListener, Link.
                 InputMethodManager m = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
                 if (show) { web.requestFocus(); m.showSoftInput(web, 0); }
                 else m.hideSoftInputFromWindow(web.getWindowToken(), 0);
+            }});
+        }
+        /** The screen follows the computer (Windows or Mac), so the bars around it do too */
+        @JavascriptInterface public void paint(final String colour) {
+            runOnUiThread(new Runnable() { @Override public void run() {
+                int c = android.graphics.Color.parseColor(colour);
+                web.setBackgroundColor(c);
+                getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(c));
+                getWindow().setStatusBarColor(c); getWindow().setNavigationBarColor(c);
             }});
         }
         @JavascriptInterface public void buzz() {

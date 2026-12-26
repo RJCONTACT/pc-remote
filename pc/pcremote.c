@@ -11,6 +11,8 @@
 #include <ws2tcpip.h>
 #include <windows.h>
 #include <shellapi.h>
+#include <commctrl.h>
+#include <dwmapi.h>
 #include <bcrypt.h>
 #include <powrprof.h>
 #include <stdio.h>
@@ -27,7 +29,7 @@ enum { ID_AUTO = 10, ID_NEW, ID_OPEN, ID_QUIT };
 
 static HWND last;                      /* the control that had keyboard focus */
 static HWND win, chkAuto, btnNew, txt[5];
-static HFONT fSmall, fBig, fTitle;
+static HFONT fSmall, fBig, fTitle, fIcon;
 static CRITICAL_SECTION txlock;        /* one writer at a time; always taken before lock */
 static CRITICAL_SECTION lock;          /* protects everything below */
 static SOCKET active = INVALID_SOCKET; /* the one phone in control */
@@ -442,6 +444,68 @@ static void my_ip(WCHAR *out) {
     closesocket(u);
 }
 
+/* ---------- Look: Fluent, Windows' own design system ----------
+ * Colour Variables with two Modes, light and dark, following the Windows setting.
+ * Values are WinUI's theme resources, flattened to solid colours. High contrast themes use system colours instead. */
+typedef struct { COLORREF bg, card, cardLine, ctl, hover, press, line, strong, text, muted, accent, onAccent; } Look;
+static const Look LOOKS[2] = {
+    {RGB(243,243,243), RGB(251,251,251), RGB(229,229,229), RGB(251,251,251), RGB(246,246,246), RGB(245,245,245),
+     RGB(204,204,204), RGB(134,134,134), RGB(27,27,27), RGB(93,93,93), RGB(0,95,184), RGB(255,255,255)},
+    {RGB(32,32,32), RGB(43,43,43), RGB(29,29,29), RGB(45,45,45), RGB(50,50,50), RGB(39,39,39),
+     RGB(53,53,53), RGB(154,154,154), RGB(255,255,255), RGB(207,207,207), RGB(96,205,255), RGB(0,0,0)},
+};
+static Look look;
+static int contrast;                               /* a high contrast theme is on */
+static HBRUSH bBg, bCard;
+/* GDI+ draws the smooth rounded corners. mingw's header is C++ only, so the few calls are declared here. */
+typedef struct { UINT32 v; void *cb; BOOL a, b; } GpInput;
+int WINAPI GdiplusStartup(ULONG_PTR *, const GpInput *, void *);
+int WINAPI GdipCreateFromHDC(HDC, void **);
+int WINAPI GdipDeleteGraphics(void *);
+int WINAPI GdipSetSmoothingMode(void *, int);
+int WINAPI GdipCreatePath(int, void **);
+int WINAPI GdipDeletePath(void *);
+int WINAPI GdipAddPathArc(void *, float, float, float, float, float, float);
+int WINAPI GdipClosePathFigure(void *);
+int WINAPI GdipCreateSolidFill(DWORD, void **);
+int WINAPI GdipDeleteBrush(void *);
+int WINAPI GdipFillPath(void *, void *, void *);
+int WINAPI GdipCreatePen1(DWORD, float, int, void **);
+int WINAPI GdipDeletePen(void *);
+int WINAPI GdipDrawPath(void *, void *, void *);
+static DWORD argb(COLORREF c) { return 0xFF000000u | GetRValue(c) << 16 | GetGValue(c) << 8 | GetBValue(c); }
+/* A rounded rectangle; fill or line can be CLR_INVALID for none */
+static void box(HDC d, RECT r, int radius, COLORREF fill, COLORREF line, int w) {
+    void *g = NULL, *p = NULL, *b = NULL;
+    float h = w / 2.0f, x = r.left + h - .5f, y = r.top + h - .5f, e = r.right - h - .5f, f = r.bottom - h - .5f, a = radius * 2.0f;
+    if (GdipCreateFromHDC(d, &g)) return;
+    GdipSetSmoothingMode(g, 4);
+    GdipCreatePath(0, &p);
+    GdipAddPathArc(p, x, y, a, a, 180, 90); GdipAddPathArc(p, e - a, y, a, a, 270, 90);
+    GdipAddPathArc(p, e - a, f - a, a, a, 0, 90); GdipAddPathArc(p, x, f - a, a, a, 90, 90);
+    GdipClosePathFigure(p);
+    if (fill != CLR_INVALID) { GdipCreateSolidFill(argb(fill), &b); GdipFillPath(g, b, p); GdipDeleteBrush(b); }
+    if (line != CLR_INVALID) { GdipCreatePen1(argb(line), (float)w, 2, &b); GdipDrawPath(g, b, p); GdipDeletePen(b); }
+    GdipDeletePath(p); GdipDeleteGraphics(g);
+}
+static void theme(void) {
+    DWORD light = 1, n = sizeof light;
+    RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+                 L"AppsUseLightTheme", RRF_RT_REG_DWORD, NULL, &light, &n);
+    HIGHCONTRASTW hc = {sizeof hc};
+    SystemParametersInfoW(SPI_GETHIGHCONTRAST, sizeof hc, &hc, 0);
+    contrast = !!(hc.dwFlags & HCF_HIGHCONTRASTON);
+    BOOL dark = !light && !contrast;
+    look = LOOKS[dark];
+    if (contrast) { look.bg = look.card = GetSysColor(COLOR_WINDOW); look.text = look.muted = look.accent = GetSysColor(COLOR_WINDOWTEXT); }
+    if (bBg) { DeleteObject(bBg); DeleteObject(bCard); }
+    bBg = CreateSolidBrush(look.bg); bCard = CreateSolidBrush(look.card);
+    COLORREF bar = contrast ? 0xFFFFFFFF : look.bg;            /* the title bar joins the window; -1 = Windows' default */
+    DwmSetWindowAttribute(win, 20, &dark, sizeof dark);        /* light or dark title bar buttons */
+    DwmSetWindowAttribute(win, 35, &bar, sizeof bar);          /* Windows 11 only; older versions ignore it */
+    RedrawWindow(win, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
+}
+
 /* ---------- Window and tray icon ---------- */
 static UINT dpi = 96, WM_TASKBAR;
 static UINT textscale = 100;                       /* Windows Settings > Accessibility > Text size */
@@ -453,11 +517,59 @@ static void tray(DWORD what) {
     lstrcpyW(t.szTip, active != INVALID_SOCKET ? L"PC Remote - phone connected" : L"PC Remote - waiting for phone");
     Shell_NotifyIconW(what, &t);
 }
+static int CALLBACK font_cb(const LOGFONTW *f, const TEXTMETRICW *t, DWORD k, LPARAM p) {
+    (void)f; (void)t; (void)k; *(int *)p = 1; return 0;
+}
+static int has_font(const WCHAR *name) {
+    LOGFONTW f = {0}; int yes = 0; HDC d = GetDC(NULL);
+    f.lfCharSet = DEFAULT_CHARSET; lstrcpyW(f.lfFaceName, name);
+    EnumFontFamiliesExW(d, &f, font_cb, (LPARAM)&yes, 0);
+    ReleaseDC(NULL, d);
+    return yes;
+}
+/* The buttons stay real Windows buttons, so Narrator and the keyboard work as before. Only the drawing is ours. */
+static LRESULT draw_button(NMCUSTOMDRAW *c) {
+    if (contrast) return CDRF_DODEFAULT;
+    if (c->dwDrawStage != CDDS_PREPAINT) return CDRF_DODEFAULT;
+    HWND b = c->hdr.hwndFrom; HDC d = c->hdc; RECT r = c->rc; WCHAR t[64];
+    int hot = !!(c->uItemState & CDIS_HOT), down = !!(c->uItemState & CDIS_SELECTED);
+    int cues = !(SendMessageW(b, WM_QUERYUISTATE, 0, 0) & UISF_HIDEFOCUS);
+    int keys = !(SendMessageW(b, WM_QUERYUISTATE, 0, 0) & UISF_HIDEACCEL);
+    UINT how = DT_SINGLELINE | DT_VCENTER | (keys ? 0 : DT_HIDEPREFIX);
+    GetWindowTextW(b, t, 64);
+    FillRect(d, &r, bBg);
+    SetBkMode(d, TRANSPARENT); SelectObject(d, fSmall);
+    if (cues && (c->uItemState & CDIS_FOCUS)) box(d, r, S(6), CLR_INVALID, look.text, S(2));
+    InflateRect(&r, -S(3), -S(3));
+    if (b == btnNew) {
+        box(d, r, S(4), down ? look.press : hot ? look.hover : look.ctl, look.line, S(1));
+        SetTextColor(d, down ? look.muted : look.text);
+        DrawTextW(d, t, -1, &r, how | DT_CENTER);
+    } else {
+        int on = SendMessageW(b, BM_GETCHECK, 0, 0) == BST_CHECKED, side = S(20);
+        RECT q = r; q.top = (r.top + r.bottom - side) / 2; q.bottom = q.top + side; q.right = q.left + side;
+        box(d, q, S(4), on ? look.accent : down ? look.press : hot ? look.hover : look.bg, on ? look.accent : look.strong, S(1));
+        if (on) {
+            HGDIOBJ o = SelectObject(d, fIcon);
+            SetTextColor(d, look.onAccent); DrawTextW(d, L"\xE73E", 1, &q, DT_SINGLELINE | DT_VCENTER | DT_CENTER);
+            SelectObject(d, o);
+        }
+        r.left = q.right + S(8);
+        SetTextColor(d, look.text); DrawTextW(d, t, -1, &r, how);
+    }
+    return CDRF_SKIPDEFAULT;
+}
 static void layout(void) {
     LOGFONTW f = {0};
-    if (fSmall) { DeleteObject(fSmall); DeleteObject(fBig); DeleteObject(fTitle); }
-    lstrcpyW(f.lfFaceName, L"Segoe UI"); f.lfQuality = CLEARTYPE_QUALITY;
-    f.lfHeight = -S(15); fSmall = CreateFontIndirectW(&f);
+    if (fSmall) { DeleteObject(fSmall); DeleteObject(fBig); DeleteObject(fTitle); DeleteObject(fIcon); }
+    int v = has_font(L"Segoe UI Variable Text");       /* Windows 11's font; Windows 10 has Segoe UI */
+    f.lfQuality = CLEARTYPE_QUALITY;
+    lstrcpyW(f.lfFaceName, has_font(L"Segoe Fluent Icons") ? L"Segoe Fluent Icons" : L"Segoe MDL2 Assets");
+    f.lfHeight = -S(12); fIcon = CreateFontIndirectW(&f);
+    /* Fluent's type ramp: Body 14, Subtitle 20 semibold, Title Large 40 semibold */
+    lstrcpyW(f.lfFaceName, v ? L"Segoe UI Variable Text" : L"Segoe UI");
+    f.lfHeight = -S(14); fSmall = CreateFontIndirectW(&f);
+    lstrcpyW(f.lfFaceName, v ? L"Segoe UI Variable Display" : L"Segoe UI");
     f.lfHeight = -S(20); f.lfWeight = 600; fTitle = CreateFontIndirectW(&f);
     f.lfHeight = -S(40); fBig = CreateFontIndirectW(&f);
     SendMessageW(chkAuto, WM_SETFONT, (WPARAM)fSmall, TRUE);
@@ -467,8 +579,8 @@ static void layout(void) {
         SendMessageW(txt[i], WM_SETFONT, (WPARAM)(i == 0 ? fTitle : i == 2 ? fBig : fSmall), TRUE);
         MoveWindow(txt[i], S(24), S(at[i][0]), S(352), S(at[i][1]), TRUE);
     }
-    MoveWindow(chkAuto, S(24), S(322), S(190), S(28), TRUE);
-    MoveWindow(btnNew, S(256), S(320), S(120), S(32), TRUE);
+    MoveWindow(chkAuto, S(21), S(319), S(196), S(34), TRUE);   /* 3 px all round for the focus ring */
+    MoveWindow(btnNew, S(253), S(317), S(126), S(38), TRUE);
 }
 /* Text lives in real labels so Narrator can read it; only changed text is updated */
 static void put(int i, const WCHAR *t) {
@@ -491,12 +603,21 @@ static void show(void) { refresh(); ShowWindow(win, SW_SHOWNORMAL); SetForegroun
 static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
     if (m == WM_TASKBAR && m) { tray(NIM_ADD); return 0; }   /* Explorer restarted: put the icon back */
     switch (m) {
-    case WM_CTLCOLORSTATIC: {                       /* system colours, so high contrast themes work */
-        HIGHCONTRASTW hc = {sizeof hc};
-        SystemParametersInfoW(SPI_GETHIGHCONTRAST, sizeof hc, &hc, 0);
-        int blue = (HWND)l == txt[2] && !(hc.dwFlags & HCF_HIGHCONTRASTON);
-        SetTextColor((HDC)w, blue ? RGB(11, 87, 190) : GetSysColor(COLOR_WINDOWTEXT)); SetBkColor((HDC)w, GetSysColor(COLOR_WINDOW));
-        return (LRESULT)GetSysColorBrush(COLOR_WINDOW); }
+    case WM_CTLCOLORBTN: return (LRESULT)bBg;
+    case WM_CTLCOLORSTATIC: {
+        int i = 0; while (i < 5 && (HWND)l != txt[i]) i++;
+        int card = i >= 1 && i <= 3;
+        SetTextColor((HDC)w, i == 2 ? look.accent : i == 1 || i == 4 ? look.muted : look.text);
+        SetBkColor((HDC)w, card ? look.card : look.bg);
+        return (LRESULT)(card ? bCard : bBg); }
+    case WM_ERASEBKGND: { RECT r; GetClientRect(h, &r); FillRect((HDC)w, &r, bBg); return 1; }
+    case WM_PAINT: {                                /* the card behind the pairing code */
+        PAINTSTRUCT p; HDC d = BeginPaint(h, &p);
+        RECT r = {S(12), S(54), S(388), S(180)};
+        if (!contrast) box(d, r, S(8), look.card, look.cardLine, S(1));
+        EndPaint(h, &p); return 0; }
+    case WM_NOTIFY: if (((NMHDR *)l)->code == (UINT)NM_CUSTOMDRAW) return draw_button((NMCUSTOMDRAW *)l); break;
+    case WM_SETTINGCHANGE: case WM_THEMECHANGED: case WM_SYSCOLORCHANGE: theme(); break;
     case WM_STATE: tray(NIM_MODIFY); refresh(); return 0;
     case WM_TIMER:
         EnterCriticalSection(&lock);
@@ -560,6 +681,8 @@ int WINAPI wWinMain(HINSTANCE in, HINSTANCE x, LPWSTR cmd, int sh) {
         MessageBoxW(NULL, L"Another program is already using port 48765. Close it and try again.", APP, MB_ICONERROR);
         return 1;
     }
+    GpInput gi = {1, NULL, FALSE, FALSE}; ULONG_PTR gt;
+    GdiplusStartup(&gt, &gi, NULL);
     WNDCLASSW c = {0};
     c.lpfnWndProc = proc; c.hInstance = in; c.lpszClassName = L"PCRemoteWin";
     c.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1); c.hCursor = LoadCursorW(NULL, IDC_ARROW);
@@ -592,6 +715,7 @@ int WINAPI wWinMain(HINSTANCE in, HINSTANCE x, LPWSTR cmd, int sh) {
     AdjustWindowRectExForDpi(&r, st, FALSE, 0, dpi);
     SetWindowPos(win, NULL, 0, 0, r.right - r.left, r.bottom - r.top, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
     layout();
+    theme();
     CloseHandle(CreateThread(NULL, 0, acceptor, (LPVOID)s, 0, NULL));
     CloseHandle(CreateThread(NULL, 0, looker, NULL, 0, NULL));
     CloseHandle(CreateThread(NULL, 0, finder, (LPVOID)u, 0, NULL));
