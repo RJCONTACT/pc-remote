@@ -1,0 +1,8 @@
+# Signing keys: never commit these. build.sh makes a new one for you.
+*.p12
+*.jks
+*.keystore
+# Build output
+build/
+dist/
+__pycache__/

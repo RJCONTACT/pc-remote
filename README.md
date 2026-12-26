@@ -1,0 +1,44 @@
+# PC Remote
+
+Use an Android phone as a point-and-click remote for a Windows PC, from across the room.
+
+A personal side project by Rishik Jha, designed and built with AI (Claude).
+
+## What it does
+
+- **Point:** aim the phone and the cursor follows, across one or more monitors
+- **D-pad:** arrows, OK, back, Start menu, open windows
+- **Touchpad:** slide, tap, drag, two-finger scroll
+- **Keyboard:** click a text box on the PC and the phone's keyboard opens; what you type appears on the PC
+- **Media and power:** volume, mute, play or pause, lock, sleep
+
+## How it works
+
+- `phone/` is the Android app (Android 8 or later). The motion sensor and network code are Java; the screen is one HTML file, `phone/assets/remote.html`.
+- `pc/pcremote.c` is the Windows app. It sits by the clock and turns messages from the phone into mouse and keyboard input.
+- They find each other on the home network and pair with an 8-character code. Messages after that are encrypted. The app doesn't save or log what you type, and doesn't use a server.
+
+## Build
+
+On Ubuntu 24.04:
+
+```sh
+sudo apt install aapt apksigner zipalign dalvik-exchange android-sdk-platform-23 gcc-mingw-w64-x86-64 openjdk-21-jdk
+sh build.sh
+```
+
+This writes `dist/PC Remote.exe` and `dist/PC-Remote.apk`. The first build makes a new `signing.p12` with a simple default password. It is for personal installs only: keep it out of Git, and use your own key and password if you share the app.
+
+## Use
+
+1. Open PC Remote on the PC. If Windows Firewall asks, allow access.
+2. Install the APK on the phone. Both must be on the same router.
+3. Pick your PC in the app and type the code shown on the PC.
+4. In Point mode, aim at the middle of the screen and tap **Centre**.
+
+## Limits
+
+- It can't unlock the PC, answer administrator prompts, or control apps running as administrator.
+- The pointer can drift. Tap **Centre** to reset it.
+- Anyone with the pairing code on the same network can control the PC. Press **New code** to remove access.
+- The Windows app isn't code-signed, so Windows may warn before opening it.
