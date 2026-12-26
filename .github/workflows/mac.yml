@@ -14,8 +14,17 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: bash mac/build.sh
-      - run: bash test/mac.sh
+      # Results are also written as notes on the run, so they can be read without opening the log
+      - run: |
+          bash mac/build.sh > log 2>&1; r=$?; cat log
+          [ $r = 0 ] || echo "::error::$(grep 'error:' log | grep swift | sort -u | head -40 | awk '{printf "%s%%0A", $0}')"
+          exit $r
+        shell: bash {0}
+      - run: |
+          bash test/mac.sh > log 2>&1; r=$?; cat log
+          echo "::notice::$(tail -40 log | awk '{printf "%s%%0A", $0}')"
+          exit $r
+        shell: bash {0}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

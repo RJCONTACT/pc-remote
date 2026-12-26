@@ -114,7 +114,7 @@ final class Input {
         }
     }
     private func open(_ paths: String...) {
-        if let p = paths.first(where: FileManager.default.fileExists) { NSWorkspace.shared.open(URL(fileURLWithPath: p)) }
+        if let p = paths.first(where: { FileManager.default.fileExists(atPath: $0) }) { NSWorkspace.shared.open(URL(fileURLWithPath: p)) }
     }
 
     /// The same numbers as KEYS in pcremote.c, with what a Mac calls each one
@@ -419,7 +419,11 @@ func myAddress() -> String {
 
 final class Model: ObservableObject {
     let server = Server()
-    @Published var title = "", code = "", ip = "", allowed = true, atLogin = false
+    @Published var title = ""
+    @Published var code = ""
+    @Published var ip = ""
+    @Published var allowed = true
+    @Published var atLogin = false
     func refresh() {
         let t = server.peer.map { "Phone connected (\($0))" } ?? "Waiting for your phone"
         let c = server.code.prefix(4) + " " + server.code.suffix(4), i = myAddress(), ok = AXIsProcessTrusted()
