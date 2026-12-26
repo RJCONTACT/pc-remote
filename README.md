@@ -6,10 +6,10 @@ A personal side project by Rishik Jha, designed and built with AI (Claude).
 
 ## Download
 
-Latest version: **1.1** (early version)
+Latest version: **1.2** (early version)
 
-- **Phone:** [PC-Remote-Android.apk](https://github.com/RJCONTACT/pc-remote/releases/download/v1.1/PC-Remote-Android.apk)
-- **PC:** [PC-Remote-Windows.exe](https://github.com/RJCONTACT/pc-remote/releases/download/v1.1/PC-Remote-Windows.exe)
+- **Phone:** [PC-Remote-Android.apk](https://github.com/RJCONTACT/pc-remote/releases/download/v1.2/PC-Remote-Android.apk)
+- **PC:** [PC-Remote-Windows.exe](https://github.com/RJCONTACT/pc-remote/releases/download/v1.2/PC-Remote-Windows.exe)
 
 You need both. [All versions and release notes](https://github.com/RJCONTACT/pc-remote/releases/)
 
@@ -21,6 +21,14 @@ You need both. [All versions and release notes](https://github.com/RJCONTACT/pc-
 - **Touchpad:** slide, tap, drag, two-finger scroll
 - **Keyboard:** click a text box on the PC and the phone's keyboard opens; what you type appears on the PC
 - **Media and power:** volume, mute, play or pause, lock, sleep
+
+## Design
+
+Both apps follow [Fluent 2](https://fluent2.microsoft.design/), Microsoft's design system for Windows. The phone app also has a Mac theme, with colours from Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/color). Pick one in **Settings → Theme**.
+
+- **Windows colours, corners and motion** come from Microsoft's published values. The Windows app follows light and dark mode.
+- **Solid surfaces only:** no glass or blur.
+- **Icons** are Microsoft's [Fluent System Icons](https://github.com/microsoft/fluentui-system-icons) (MIT licence), in both themes.
 
 ## How it works
 
