@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PC Remote</title>
 <style>
-/* CSS variables = Figma Variables, and [data-os] = their two Modes: the Theme picked in Settings.
-   Windows: Microsoft's Fluent 2 dark tokens. Mac: Apple's dark system colours. Both solid: nothing here is see-through. */
+/* CSS variables = Figma Variables, and [data-os] = their three Modes: the Theme picked in Settings.
+   Windows: Microsoft's Fluent 2 dark tokens, all solid. Mac: Apple's dark system colours on glass (see Glass below).
+   Android: Google's Material 3 dark roles in blue, solid, with shapes that change when pressed (see Material below). */
 :root{
   --bg:#141414; --surface:#292929; --pressed:#3d3d3d; --chosen:#292929; --line:#666; --edge:#adadad;
   --text:#fff; --muted:#d6d6d6; --accent:#479ef5; --fill:#115ea3; --fill-down:#0c3b5e; --on-fill:#fff;
@@ -15,17 +16,28 @@
   --quick:.1s cubic-bezier(.33,0,.67,1); --enter:.25s cubic-bezier(.1,.9,.2,1);
 }
 :root[data-os=mac]{
-  --bg:#1c1c1e; --surface:#2c2c2e; --pressed:#48484a; --chosen:#636366; --line:#48484a; --edge:#8e8e93;
-  --text:#fff; --muted:#aeaeb2; --accent:#5cb8ff; --fill:#1e6ef4; --fill-down:#1857c4; --on-fill:#fff;
-  --good:#30d158; --bad:#ff6165;
-  --r:10px; --r-tile:14px; --r-pad:20px; --stroke:none;
+  --bg:#0a1330; --surface:linear-gradient(165deg,#ffffff2b,#ffffff12); --pressed:#ffffff57; --chosen:#ffffff3d; --line:#ffffff40; --edge:#a9b4cc;
+  --text:#fff; --muted:#dfe4ef; --accent:#7cc6ff; --fill:#1e6ef4; --fill-down:#1857c4; --on-fill:#fff;
+  --good:#4ade74; --bad:#ffa3a5;
+  --r:24px; --r-tile:27px; --r-pad:28px;
+  /* Glass = an Effect Style: light catches the top edge, less at the bottom, and the shape lifts off the background */
+  --stroke:inset 0 1px 1px #ffffff80,inset 0 -1px 1px #ffffff2e,inset 0 0 0 1px #ffffff1f,inset 0 0 14px #ffffff12,0 6px 16px #00000038;
   --quick:.18s ease-out; --enter:.35s cubic-bezier(.32,.72,0,1);
+}
+:root[data-os=android]{
+  --bg:#0d131c; --surface:#1f2937; --pressed:#34435a; --chosen:#7cbaff; --line:#8996ab; --edge:#8996ab;
+  --text:#e7eef9; --muted:#bac7db; --accent:#7cbaff; --fill:#7cbaff; --fill-down:#a9d2ff; --on-fill:#00274f;
+  --good:#7fdca6; --bad:#ffb0a4;
+  --r:8px; --r-tile:27px; --r-pad:32px; --stroke:none;
+  --quick:.15s cubic-bezier(.31,.94,.34,1); --enter:.5s cubic-bezier(.38,1.21,.22,1); --spring:.35s cubic-bezier(.42,1.67,.21,.9);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
 /* body = the phone Frame: vertical Auto Layout */
 html{background:var(--bg)}
+/* The colour behind the glass. It fades out at the top, so Android's status bar has no visible seam */
+html[data-os=mac]{background:radial-gradient(75% 38% at 8% 40%,#184a9e,transparent 72%),radial-gradient(80% 40% at 100% 82%,#0e6596,transparent 72%),radial-gradient(60% 26% at 85% 24%,#28439a,transparent 72%),var(--bg)}
 body{color:var(--text);font:500 15px/1.35 system-ui,sans-serif;
   display:flex;flex-direction:column;gap:var(--gap);padding:10px 18px 14px}
 button{border:0;background:var(--surface);box-shadow:var(--stroke);color:var(--text);font:inherit;padding:0;touch-action:none;
@@ -108,6 +120,32 @@ header{display:flex;align-items:center;gap:8px;flex:none}
 #scroll button{background:none;box-shadow:none;width:48px;height:48px}
 /* Hidden layer: only screen readers get this text */
 .hush{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+/* Glass, Mac theme only. The colour behind the remote is already smooth, so its buttons need no blur and stay light on battery.
+   Panels do blur, because the remote shows through them. */
+[data-os=mac] .on,[data-os=mac] #pad .ok{box-shadow:var(--stroke)}
+[data-os=mac] #pad .ok{box-shadow:var(--stroke),0 0 0 1px #ffffff26}
+[data-os=mac] #text,[data-os=mac] .sheet input[type=text]{border-radius:18px;background:#ffffff1f}
+[data-os=mac] .sheet{background:#0a1330b8;-webkit-backdrop-filter:blur(28px) saturate(1.5);backdrop-filter:blur(28px) saturate(1.5)}
+[data-os=mac] #pcs .on{box-shadow:inset 0 0 0 2px var(--accent)}
+@media (prefers-reduced-transparency:reduce){
+  :root[data-os=mac]{--surface:#26304c;--pressed:#4a5674;--chosen:#55617f}
+  html[data-os=mac],[data-os=mac] .sheet{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+/* Material, Android theme only. Buttons are pills that turn squarer while pressed; grouped buttons sit 2px apart */
+[data-os=android] button{transition:border-radius var(--spring),background-color var(--quick)}
+[data-os=android] .row>button.down,[data-os=android] #centre.down,[data-os=android] .round:active,[data-os=android] #keys button:active,[data-os=android] .sheet button:active{border-radius:12px}
+[data-os=android] #modes{background:none;padding:0;gap:2px}
+[data-os=android] #modes button{height:56px;background:var(--surface);border-radius:8px}
+[data-os=android] #modes button:first-child{border-radius:28px 8px 8px 28px}
+[data-os=android] #modes button:last-child{border-radius:8px 28px 28px 8px}
+[data-os=android] #modes button.on{color:var(--on-fill)!important;border-radius:28px}
+[data-os=android] #modes .on::after,[data-os=android] .pill button+button::before{display:none}
+[data-os=android] .pill{background:none;gap:2px}
+[data-os=android] .pill button{background:var(--surface);border-radius:27px 8px 8px 27px}
+[data-os=android] .pill button+button{border-radius:8px 27px 27px 8px}
+[data-os=android] .pill button.down{background:var(--pressed)}
+[data-os=android] #text,[data-os=android] .sheet input[type=text]{border-color:var(--edge);border-radius:16px}
+[data-os=android] #text:focus,[data-os=android] .sheet input[type=text]:focus{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 /* Focus variant: a clear ring for keyboards, switches and TalkBack */
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
 h1:focus{outline:0}
@@ -127,6 +165,11 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;heigh
 [data-os=mac] #auto{width:51px;height:31px;border:0;background:var(--chosen)}
 [data-os=mac] #auto::before{width:27px;height:27px;background:#fff}
 [data-os=mac] #auto:checked{background:var(--good)}
+[data-os=android] input[type=range]::-webkit-slider-runnable-track{height:16px;border-radius:8px;background:linear-gradient(90deg,var(--accent) calc(var(--at) - 8px),transparent 0 calc(var(--at) + 8px),#33475f 0)}
+[data-os=android] input[type=range]::-webkit-slider-thumb{width:4px;height:44px;margin-top:-14px;border-radius:2px;box-shadow:none}
+[data-os=android] #auto{width:52px;height:32px;border-width:2px}
+[data-os=android] #auto::before{left:6px;top:6px;width:16px;height:16px}
+[data-os=android] #auto:checked::before{left:2px;top:2px;width:24px;height:24px;background:var(--on-fill)}
 #pcs{display:flex;flex-direction:column;gap:10px}
 #pcs .on{background:var(--surface)!important;color:var(--text)!important;box-shadow:inset 0 0 0 2px var(--accent)}
 .sheet .quiet{background:none;box-shadow:none;color:var(--accent);height:48px}
@@ -218,7 +261,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;heigh
   <p>Screen to point at</p>
   <div id="screens" class="row" style="flex-wrap:wrap"></div>
   <p id="h-theme">Theme</p>
-  <div id="themes" class="row" role="group" aria-labelledby="h-theme"><button data-theme="windows">Windows</button><button data-theme="mac">Mac</button></div>
+  <div id="themes" class="row" role="group" aria-labelledby="h-theme"><button data-theme="windows">Windows</button><button data-theme="mac">Mac</button><button data-theme="android">Android</button></div>
   <button id="other">Connect to another PC</button>
   <button class="on" data-close>Done</button>
 </div>

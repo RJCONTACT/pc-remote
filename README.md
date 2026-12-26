@@ -6,10 +6,10 @@ A personal side project by Rishik Jha, designed and built with AI (Claude).
 
 ## Download
 
-Latest version: **1.2** (early version)
+Latest version: **1.3** (early version)
 
-- **Phone:** [PC-Remote-Android.apk](https://github.com/RJCONTACT/pc-remote/releases/download/v1.2/PC-Remote-Android.apk)
-- **PC:** [PC-Remote-Windows.exe](https://github.com/RJCONTACT/pc-remote/releases/download/v1.2/PC-Remote-Windows.exe)
+- **Phone:** [PC-Remote-Android.apk](https://github.com/RJCONTACT/pc-remote/releases/download/v1.3/PC-Remote-Android.apk)
+- **PC:** [PC-Remote-Windows.exe](https://github.com/RJCONTACT/pc-remote/releases/download/v1.3/PC-Remote-Windows.exe)
 
 You need both. [All versions and release notes](https://github.com/RJCONTACT/pc-remote/releases/)
 
@@ -24,11 +24,11 @@ You need both. [All versions and release notes](https://github.com/RJCONTACT/pc-
 
 ## Design
 
-Both apps follow [Fluent 2](https://fluent2.microsoft.design/), Microsoft's design system for Windows. The phone app also has a Mac theme, with colours from Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/color). Pick one in **Settings → Theme**.
+Both apps follow [Fluent 2](https://fluent2.microsoft.design/), Microsoft's design system for Windows. The phone app also has a Mac theme: glass in the spirit of Apple's Liquid Glass, with colours from Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/color). There's an Android theme too, with colours, shapes and motion from Google's [Material 3](https://m3.material.io/). Pick one in **Settings → Theme**.
 
 - **Windows colours, corners and motion** come from Microsoft's published values. The Windows app follows light and dark mode.
-- **Solid surfaces only:** no glass or blur.
-- **Icons** are Microsoft's [Fluent System Icons](https://github.com/microsoft/fluentui-system-icons) (MIT licence), in both themes.
+- **The Windows look is solid,** with no glass or blur.
+- **Icons** are Microsoft's [Fluent System Icons](https://github.com/microsoft/fluentui-system-icons) (MIT licence), in every theme.
 
 ## How it works
 
