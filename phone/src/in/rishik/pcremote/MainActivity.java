@@ -118,7 +118,7 @@ public class MainActivity extends Activity implements SensorEventListener, Link.
     }
 
     // ---------- Sensors ----------
-    /** The motion sensor runs only while you're actually pointing, to save battery. */
+    /** The motion sensor runs only in Point mode, to save battery. */
     private void sense() {
         runOnUiThread(new Runnable() { @Override public void run() {
             sensors.unregisterListener(MainActivity.this);
@@ -201,8 +201,16 @@ public class MainActivity extends Activity implements SensorEventListener, Link.
             link.start(id, ip, code);
         }
         @JavascriptInterface public void retry() { pending = null; runOnUiThread(new Runnable() { @Override public void run() { connectSaved(); } }); }
-        @JavascriptInterface public void pointing(boolean on) { if (on == pointing) return; pointer.recentre(); pointing = on; sense(); }
-        @JavascriptInterface public void recentre() { pointer.recentre(); }
+        /** on = Point mode; send = false while a panel or the keyboard covers it */
+        @JavascriptInterface public void pointing(boolean on, boolean send) {
+            pointer.quiet(!send);
+            if (on == pointing) return;
+            pointer.recentre(); pointing = on; sense();
+        }
+        @JavascriptInterface public void aim(boolean on) {
+            if (on) link.point(screen, pointer.x, pointer.y);          // show the pointer you're about to aim at
+            pointer.aim(on);
+        }
         @JavascriptInterface public void screen(int n) { screen = n; sizeArea(); pointer.recentre(); }
         @JavascriptInterface public void speed(double s) { pointer.speed(s); }
         @JavascriptInterface public void button(int b, boolean down) {

@@ -55,6 +55,7 @@ header{display:flex;align-items:center;gap:8px;flex:none}
 #pad .ok.down{background:#a9d2ff}
 .touch{width:100%;height:100%;border-radius:28px;background:var(--surface);box-shadow:var(--glass);touch-action:none;
   display:grid;place-items:center;color:var(--muted);text-align:center;padding:20px;font-size:15px}
+#centre{height:96px;border-radius:30px;font-size:17px;touch-action:none}
 #scroll{width:48px;flex:none;border-radius:23px;background:var(--surface);box-shadow:var(--glass);touch-action:none;color:var(--muted);
   display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:4px 0}
 
@@ -64,7 +65,7 @@ header{display:flex;align-items:center;gap:8px;flex:none}
 .pill{box-shadow:var(--glass);flex:2;display:flex;border-radius:27px;overflow:hidden;background:var(--surface)}
 .pill button{flex:1;height:54px;background:none;box-shadow:none}
 .pill button.down{background:var(--pressed)}
-.row>[data-mouse]{flex:1.2}
+.row>[data-mouse]{font-size:14px}
 
 /* Typing panel */
 #type{flex:1;min-height:0;display:flex;flex-direction:column;gap:var(--gap)}
@@ -79,7 +80,7 @@ header{display:flex;align-items:center;gap:8px;flex:none}
 /* Panels = Overlays */
 .sheet{position:fixed;inset:0;background:rgba(10,19,34,.80);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);padding:20px 22px;display:flex;flex-direction:column;gap:14px;overflow-y:auto;z-index:2}
 .sheet h1{font-size:22px;font-weight:600;margin:6px 0 0}
-#settings h1,#power h1{margin-top:auto}
+#settings h1,#power h1,#calib h1{margin-top:auto}
 .sheet p{margin:0;color:var(--muted)}
 .sheet button{height:54px;border-radius:27px;flex:none;touch-action:manipulation}
 .sheet input[type=text]{height:54px;border-radius:18px;border:2px solid var(--edge);background:var(--surface);color:var(--text);
@@ -135,7 +136,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:48px}
   </div>
   <div class="row">
     <button data-mouse="0">Left click</button>
-    <button id="centre">Centre</button>
+    <button data-mouse="2">Middle click</button>
     <button data-mouse="1">Right click</button>
   </div>
   <div class="row">
@@ -182,11 +183,18 @@ input[type=range]{width:100%;accent-color:var(--accent);height:48px}
 <div class="sheet" id="settings" role="dialog" aria-modal="true" aria-labelledby="h-set" hidden>
   <h1 id="h-set" tabindex="-1">Settings</h1>
   <label>Pointer speed<input type="range" id="speed" min="1" max="10" step="0.5"></label>
+  <button id="aim">Calibrate the pointer</button>
   <label style="flex-direction:row;align-items:center;justify-content:space-between;min-height:48px">Open the keyboard when I click a text box<input type="checkbox" id="auto" style="width:26px;height:26px;accent-color:var(--accent);flex:none"></label>
   <p>Screen to point at</p>
   <div id="screens" class="row" style="flex-wrap:wrap"></div>
   <button id="other">Connect to another PC</button>
   <button class="on" data-close>Done</button>
+</div>
+<div class="sheet" id="calib" role="dialog" aria-modal="true" aria-labelledby="h-cal" hidden>
+  <h1 id="h-cal" tabindex="-1">Calibrate the pointer</h1>
+  <p id="calMsg" role="status"></p>
+  <button id="centre" class="on">Hold to calibrate</button>
+  <button data-close>Done</button>
 </div>
 <div class="sheet" id="power" role="dialog" aria-modal="true" aria-labelledby="h-pow" hidden>
   <h1 id="h-pow" tabindex="-1">PC power</h1>
@@ -267,19 +275,23 @@ press($('#ok'), () => { okMouse = mode === 'point'; okMouse ? N.button(0, true) 
 let backT, wasEsc;                                 // hold Back for Escape
 press($('#back'), () => { wasEsc = false; backT = setTimeout(() => { wasEsc = true; N.buzz(); key(8); toast('Escape'); }, 550); },
   () => { clearTimeout(backT); if (!wasEsc && online) key(5); });
-press($('#centre'), () => { N.recentre(); if (mode !== 'point') toast('Centre works in Point mode'); });
+// Calibrating: the pointer holds still while you aim at it, then follows your aim from there
+const HOW = 'Hold the button, aim your phone at the pointer on the PC, then let go.';
+$('#aim').onclick = () => { show('#settings', false); $('#calMsg').textContent = HOW; show('#calib', true); };
+press($('#centre'), () => { N.aim(true); $('#calMsg').textContent = 'Now aim at the pointer and let go.'; },
+  () => { N.aim(false); $('#calMsg').textContent = online ? 'Calibrated. Move your phone to check it.' : HOW; });
 
 // ---------- Mode switch ----------
 function applyMode(){
   $$('[data-mode]').forEach(b => { b.classList.toggle('on', b.dataset.mode === mode); b.setAttribute('aria-pressed', b.dataset.mode === mode); });
-  $('#centre').hidden = mode !== 'point'; $('#pad').hidden = mode === 'touch'; $('#touch').hidden = mode !== 'touch';
+  $('#pad').hidden = mode === 'touch'; $('#touch').hidden = mode !== 'touch';
   $('#ok').textContent = mode === 'point' ? 'Click' : 'OK';
-  N.pointing(mode === 'point' && $('#type').hidden && [...$$('.sheet')].every(s => s.hidden));
+  N.pointing(mode === 'point', $('#type').hidden && [...$$('.sheet')].every(s => s.hidden || s.id === 'calib'));
 }
 $$('[data-mode]').forEach(b => b.onclick = () => {
   if (b.dataset.mode === 'point' && !N.hasGyro()) return toast('This phone has no motion sensor. Use Touchpad.');
   letGo(); mode = b.dataset.mode; store.set('mode', mode); applyMode();
-  if (mode === 'point') toast('Aim at the middle of the screen, then tap Centre');
+  if (mode === 'point') toast('Pointer off? Calibrate it in Settings');
 });
 
 // ---------- Scroll strip ----------
@@ -401,7 +413,7 @@ $$('[data-close]').forEach(b => b.onclick = () => show('#' + b.closest('.sheet')
 $('#pwr').onclick = () => show('#power', true);
 $('#lock').onclick = () => { if (!online) return toast('Not connected to the PC'); N.power(0); show('#power', false); };
 $('#sleep').onclick = () => { if (!online) return toast('Not connected to the PC'); N.power(1); show('#power', false); };
-$('#set').onclick = () => { paintScreens(); show('#settings', true); };
+$('#set').onclick = () => { $('#aim').hidden = mode !== 'point'; paintScreens(); show('#settings', true); };
 $('#speed').value = store.get('speed', 5); N.speed(+$('#speed').value);
 $('#speed').oninput = e => { store.set('speed', e.target.value); N.speed(+e.target.value); };
 $('#auto').checked = store.get('auto', '1') === '1'; $('#auto').onchange = e => store.set('auto', e.target.checked ? '1' : '0');
@@ -421,7 +433,7 @@ const msg = (t, bad) => { $('#pairMsg').textContent = t; $('#pairMsg').className
 const reveal = (id, on) => { $(id).hidden = !on; };
 let known = [];
 function openPair(keep){
-  if ($('#pair').hidden) { if (!$('#type').hidden) typing(false); show('#settings', false); show('#power', false); show('#pair', true); }
+  if ($('#pair').hidden) { if (!$('#type').hidden) typing(false); show('#settings', false); show('#power', false); show('#calib', false); show('#pair', true); }
   reveal('#pairClose', online || store.get('paired') === '1'); if (keep) { reveal('#codeBox', true); if (!target && $('#ipBox').hidden) scan(); return; }
   msg(''); scan();
 }
@@ -455,7 +467,7 @@ $('#who').onclick = () => { if (!online) base === STATES.unpaired || base === ST
 
 // ---------- Called by Android ----------
 function hostBack(){
-  for (const s of ['#settings', '#power']) if (!$(s).hidden) { show(s, false); return true; }
+  for (const s of ['#settings', '#power', '#calib']) if (!$(s).hidden) { show(s, false); return true; }
   if (!$('#pair').hidden && !$('#pairClose').hidden) { $('#pairClose').onclick(); return true; }
   if (!$('#type').hidden) { dismissed = true; typing(false); return true; }
   return false;

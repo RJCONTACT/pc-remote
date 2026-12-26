@@ -8,6 +8,7 @@ A personal side project by Rishik Jha, designed and built with AI (Claude).
 
 - **Point:** aim the phone and the cursor follows, across one or more monitors
 - **D-pad:** arrows, OK, back, Start menu, open windows
+- **Mouse buttons:** left, middle and right click
 - **Touchpad:** slide, tap, drag, two-finger scroll
 - **Keyboard:** click a text box on the PC and the phone's keyboard opens; what you type appears on the PC
 - **Media and power:** volume, mute, play or pause, lock, sleep
@@ -34,11 +35,11 @@ This writes `dist/PC Remote.exe` and `dist/PC-Remote.apk`. The first build makes
 1. Open PC Remote on the PC. If Windows Firewall asks, allow access.
 2. Install the APK on the phone. Both must be on the same router.
 3. Pick your PC in the app and type the code shown on the PC.
-4. In Point mode, aim at the middle of the screen and tap **Centre**.
+4. In Point mode, aim the phone and the cursor follows. If it's off, open **Settings** and choose **Calibrate the pointer**: hold the button, aim at the pointer, then let go.
 
 ## Limits
 
 - It can't unlock the PC, answer administrator prompts, or control apps running as administrator.
-- The pointer can drift. Tap **Centre** to reset it.
+- The pointer can drift. **Calibrate the pointer** in Settings lines it up again.
 - Anyone with the pairing code on the same network can control the PC. Press **New code** to remove access.
 - The Windows app isn't code-signed, so Windows may warn before opening it.
