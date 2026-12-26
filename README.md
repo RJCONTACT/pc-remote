@@ -4,6 +4,15 @@ Use an Android phone as a point-and-click remote for a Windows PC, from across t
 
 A personal side project by Rishik Jha, designed and built with AI (Claude).
 
+## Download
+
+Latest version: **1.1** (early version)
+
+- **Phone:** [PC-Remote-Android.apk](https://github.com/RJCONTACT/pc-remote/releases/download/v1.1/PC-Remote-Android.apk)
+- **PC:** [PC-Remote-Windows.exe](https://github.com/RJCONTACT/pc-remote/releases/download/v1.1/PC-Remote-Windows.exe)
+
+You need both. [All versions and release notes](https://github.com/RJCONTACT/pc-remote/releases/)
+
 ## What it does
 
 - **Point:** aim the phone and the cursor follows, across one or more monitors
