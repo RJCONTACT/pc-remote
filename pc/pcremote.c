@@ -198,12 +198,15 @@ static int recvn(SOCKET s, void *p, int n) {
     return 1;
 }
 static int send_frame(SOCKET s, Chan *c, const char *msg, int len) {
-    BYTE f[1024 + 18];
-    if (len > 1024) return 0;
+    BYTE few[1024 + 18], *f = few; int ok = 0;
+    if (len > 60000 || (len > 1024 && !(f = malloc(len + 18)))) return 0;
     memcpy(f + 2, msg, len);
-    if (!crypt(c, f + 2, len, f + 2 + len, 1)) return 0;
-    f[0] = (BYTE)((len + 16) >> 8); f[1] = (BYTE)(len + 16);
-    return send(s, (char *)f, len + 18, 0) == len + 18;
+    if (crypt(c, f + 2, len, f + 2 + len, 1)) {
+        f[0] = (BYTE)((len + 16) >> 8); f[1] = (BYTE)(len + 16);
+        ok = send(s, (char *)f, len + 18, 0) == len + 18;
+    }
+    if (f != few) free(f);
+    return ok;
 }
 static int send_info(SOCKET s, Chan *c, char kind) {
     char name[256] = "", b[700];
@@ -287,6 +290,8 @@ static DWORD WINAPI looker(LPVOID arg) {
     return 0;
 }
 
+#include "games.h"
+
 /* One message from the phone -> one action on the PC */
 static void handle(const BYTE *m, int n) {
     switch (m[0]) {
@@ -299,8 +304,15 @@ static void handle(const BYTE *m, int n) {
     case 'K': if (n == 2 && m[1] < sizeof KEYS / sizeof *KEYS) { combo(&KEYS[m[1]]); if (m[1] < 9 || m[1] == 13 || m[1] == 18) SetEvent(lookEvent); } break;
     case 'T': type_text((const char *)m + 1, n - 1); if (memchr(m + 1, '\n', n - 1)) SetEvent(lookEvent); break;
     case 'D': if (n == 3) for (int i = min(i16(m + 1), 4000); i > 0; i--) combo(&KEYS[20]); break;
-    case 'X': release_all(); break;
-    case 'Z': release_all();
+    case 'X': release_all(); pad_release(); break;
+    case 'L': InterlockedOr(&want, 1); SetEvent(libEvent); break;
+    case 'I': InterlockedOr(&want, 2); SetEvent(libEvent); break;
+    case 'A': open_game((const char *)m + 1, n - 1); break;
+    case 'F': if (n == 1) close_game(); break;
+    case 'G': if (n == 1) driver_page(); break;
+    case 'J': if (n == 3) pad_mode(!!m[1], m[2]); break;
+    case 'Y': if (n == 13) pad_state(m + 1); break;
+    case 'Z': release_all(); pad_release();
         if (n == 2 && m[1] == 0) LockWorkStation();
         if (n == 2 && m[1] == 1) SetSuspendState(FALSE, FALSE, FALSE);
         break;
@@ -343,8 +355,8 @@ static DWORD WINAPI serve(LPVOID arg) {
                 LeaveCriticalSection(&lock); LeaveCriticalSection(&txlock); break;
             }
             if (activeTx) send_frame(active, activeTx, "G", 1);  /* newest phone wins; tell the old one */
-            release_all();
-            active = s; activeTx = &tx;
+            release_all(); pad_pause();
+            active = s; activeTx = &tx; knows = INVALID_SOCKET;
             LeaveCriticalSection(&txlock);
             InetNtopW(AF_INET, &a.sin_addr, peer, 64);
             LeaveCriticalSection(&lock);
@@ -353,6 +365,7 @@ static DWORD WINAPI serve(LPVOID arg) {
             continue;
         }
         if (buf[0] == 'P') { if (!send_info(s, &tx, 'O')) break; continue; }
+        if (buf[0] == 'L') { EnterCriticalSection(&txlock); if (active == s) knows = s; LeaveCriticalSection(&txlock); }
         EnterCriticalSection(&lock);
         int mine = active == s;
         if (mine) handle(buf, n);
@@ -362,9 +375,9 @@ static DWORD WINAPI serve(LPVOID arg) {
 done:
     EnterCriticalSection(&txlock);
     EnterCriticalSection(&lock);
-    if (activeTx == &tx) activeTx = NULL;
+    if (activeTx == &tx) { activeTx = NULL; knows = INVALID_SOCKET; }
     LeaveCriticalSection(&txlock);
-    if (active == s) { release_all(); active = INVALID_SOCKET; }  /* never leave a click stuck down */
+    if (active == s) { release_all(); pad_pause(); active = INVALID_SOCKET; }  /* never leave a click stuck down */
     closesocket(s);
     LeaveCriticalSection(&lock);
     if (rx.k) BCryptDestroyKey(rx.k);
@@ -648,9 +661,9 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
         if (LOWORD(w) == ID_QUIT) DestroyWindow(h);
         return 0;
     case WM_CLOSE: ShowWindow(h, SW_HIDE); return 0;
-    case WM_ENDSESSION: if (w) { EnterCriticalSection(&lock); release_all(); LeaveCriticalSection(&lock); } return 0;
+    case WM_ENDSESSION: if (w) { EnterCriticalSection(&lock); release_all(); pad_release(); LeaveCriticalSection(&lock); } return 0;
     case WM_DESTROY:
-        EnterCriticalSection(&lock); release_all(); LeaveCriticalSection(&lock);
+        EnterCriticalSection(&lock); release_all(); pad_release(); LeaveCriticalSection(&lock);
         tray(NIM_DELETE); PostQuitMessage(0); return 0;
     }
     return DefWindowProcW(h, m, w, l);
@@ -716,6 +729,7 @@ int WINAPI wWinMain(HINSTANCE in, HINSTANCE x, LPWSTR cmd, int sh) {
     SetWindowPos(win, NULL, 0, 0, r.right - r.left, r.bottom - r.top, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
     layout();
     theme();
+    games_start();
     CloseHandle(CreateThread(NULL, 0, acceptor, (LPVOID)s, 0, NULL));
     CloseHandle(CreateThread(NULL, 0, looker, NULL, 0, NULL));
     CloseHandle(CreateThread(NULL, 0, finder, (LPVOID)u, 0, NULL));

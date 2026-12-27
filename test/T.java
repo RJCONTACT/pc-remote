@@ -6,7 +6,7 @@ public class T {
     public void onStatus(String s){ System.out.println("status "+s); log.add(s);} 
     public void onInfo(String[] p){ log.add("info"); if(log.indexOf("info")==log.size()-1) System.out.println("info "+Arrays.toString(p)); }
     public void onAddress(String ip){ System.out.println("addr "+ip);} 
-    public void onField(int k){ System.out.println("field "+k);} };
+    public void onField(int k){ System.out.println("field "+k);} public void onMore(String[] p){} };
   static void until(String s) throws Exception { for(int i=0;i<100&&!log.contains(s);i++) Thread.sleep(100); if(!log.contains(s)) System.out.println("TIMEOUT "+s); }
   static float[] mat(double yaw,double pitch){ // phone pointing yaw (deg, + = right/clockwise) and pitch up
     double a=Math.toRadians(yaw),b=Math.toRadians(pitch);

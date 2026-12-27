@@ -6,7 +6,7 @@ public class M {
   static String[] info; static String probe; static int bad;
   static final Link.Events ev = new Link.Events(){
     public void onStatus(String s){ log.add(s); } public void onInfo(String[] p){ info = p; }
-    public void onAddress(String ip){} public void onField(int k){ log.add("field" + k); } };
+    public void onAddress(String ip){} public void onField(int k){ log.add("field" + k); } public void onMore(String[] p){} };
   static void ok(String what, boolean yes, Object got){ System.out.println((yes ? "ok   " : "FAIL ") + what + " (" + got + ")"); if (!yes) bad++; }
   static boolean until(String s, int ms) throws Exception { for (; ms > 0 && !log.contains(s); ms -= 50) Thread.sleep(50); return log.contains(s); }
   static String run(String... c) throws Exception { Scanner s = new Scanner(new ProcessBuilder(c).start().getInputStream(), "UTF-8").useDelimiter("\\A"); return s.hasNext() ? s.next().trim() : ""; }

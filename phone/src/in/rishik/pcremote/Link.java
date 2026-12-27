@@ -22,6 +22,8 @@ public class Link {
         void onAddress(String ip);
         /** 0 = left a text box, 1 = in a text box, 2 = in a password box */
         void onField(int kind);
+        /** Games and the controller: L = games installed, I = one game's picture, Q = the game being played, C = controller on or off */
+        void onMore(String[] parts);
     }
     /** Makes sure traffic leaves over Wi-Fi even if mobile data or a VPN is on. */
     public interface Binder { void bind(Socket s); void bind(DatagramSocket s); }
@@ -94,6 +96,23 @@ public class Link {
     public void key(int k) { send(new byte[]{'K', (byte) k}); }
     public void power(int p) { send(new byte[]{'Z', (byte) p}); }
     public void releaseAll() { send(new byte[]{'X'}); }
+    /** Asks for the games. Computers with an older app ignore it. */
+    public void games(boolean pictures) { send(new byte[]{(byte) (pictures ? 'I' : 'L')}); }
+    public void open(String id) {
+        try { byte[] u = id.getBytes("UTF-8"), m = new byte[u.length + 1]; m[0] = 'A'; System.arraycopy(u, 0, m, 1, u.length); send(m); }
+        catch (UnsupportedEncodingException ignored) {}
+    }
+    /** Asks the game being played to close, like Alt+F4 */
+    public void closeGame() { send(new byte[]{'F'}); }
+    /** Opens the controller driver's download page on the PC */
+    public void getDriver() { send(new byte[]{'G'}); }
+    /** kind: 0 = Xbox, 1 = PlayStation */
+    public void padMode(boolean on, int kind) { send(new byte[]{'J', (byte) (on ? 1 : 0), (byte) kind}); }
+    /** The whole controller at once. Sticks go from -32767 to 32767, up and right are positive. */
+    public void pad(int buttons, int lt, int rt, int lx, int ly, int rx, int ry) {
+        send(new byte[]{'Y', (byte) (buttons >> 8), (byte) buttons, (byte) lt, (byte) rt, (byte) (lx >> 8), (byte) lx,
+            (byte) (ly >> 8), (byte) ly, (byte) (rx >> 8), (byte) rx, (byte) (ry >> 8), (byte) ry});
+    }
     public void backspace(int n) {
         for (; n > 0; n -= 1000) { int c = Math.min(n, 1000); send(new byte[]{'D', (byte) (c >> 8), (byte) c}); }
     }
@@ -126,6 +145,7 @@ public class Link {
             byte[] last = out.isEmpty() ? null : out.getLast();
             // If Wi-Fi hiccups, merge queued movement so the pointer catches up instantly
             if (last != null && last[0] == m[0] && m[0] == 'M') out.removeLast();
+            else if (last != null && last[0] == m[0] && m[0] == 'Y' && last[1] == m[1] && last[2] == m[2] && last[3] == m[3] && last[4] == m[4]) out.removeLast();   // only the sticks moved
             else if (last != null && last[0] == m[0] && (m[0] == 'R' || m[0] == 'S')) {
                 out.removeLast();
                 m = pair((char) m[0], get16(last, 1) + get16(m, 1), get16(last, 3) + get16(m, 3));
@@ -233,6 +253,7 @@ public class Link {
                     if (quit) break;
                     if (t.charAt(0) == 'G') { ready = false; status("taken"); quit = true; break; }  // another phone took over
                     if (t.charAt(0) == 'E') ev.onField(t.charAt(1) - '0');
+                    else if ("LIQC".indexOf(t.charAt(0)) >= 0) ev.onMore(t.split("\t", -1));
                     else ev.onInfo(t.substring(2).split("\t"));
                 }
             } finally { if (writer != null) writer.interrupt(); }

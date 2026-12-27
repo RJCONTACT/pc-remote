@@ -62,6 +62,14 @@ public class MainActivity extends Activity implements SensorEventListener, Link.
         web.loadUrl("file:///android_asset/remote.html");
     }
 
+    private boolean full;
+    /** Hides the phone's own bars while it is a controller. A swipe from the edge shows them for a moment. */
+    private void bars() {
+        getWindow().getDecorView().setSystemUiVisibility(!full ? 0 : View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN
+            | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+    }
+    @Override public void onWindowFocusChanged(boolean has) { super.onWindowFocusChanged(has); if (has && full) bars(); }
+
     /** Follows the phone's font size, up to 130% so every button still fits. */
     private void largeText() {
         web.getSettings().setTextZoom(Math.round(100 * Math.max(1, Math.min(1.3f, getResources().getConfiguration().fontScale))));
@@ -153,6 +161,7 @@ public class MainActivity extends Activity implements SensorEventListener, Link.
         if (!same) js("onInfo", new JSONArray(java.util.Arrays.asList(p)));
     }
     @Override public void onField(int kind) { js("onField", new JSONArray().put(kind).opt(0)); }
+    @Override public void onMore(String[] p) { js("onMore", new JSONArray(java.util.Arrays.asList(p))); }
     @Override public void onAddress(String ip) {
         String[] q = pending;
         if (q != null) q[1] = ip; else prefs.edit().putString("ip", ip).apply();
@@ -222,6 +231,19 @@ public class MainActivity extends Activity implements SensorEventListener, Link.
         @JavascriptInterface public void scroll(int v, int h) { link.scroll(v, h); }
         @JavascriptInterface public void text(String t) { link.text(t); }
         @JavascriptInterface public void backspace(int n) { link.backspace(n); }
+        @JavascriptInterface public void games(boolean pictures) { link.games(pictures); }
+        @JavascriptInterface public void open(String id) { link.open(id); }
+        @JavascriptInterface public void closeGame() { link.closeGame(); }
+        @JavascriptInterface public void getDriver() { link.getDriver(); }
+        @JavascriptInterface public void padMode(boolean on, int kind) { link.padMode(on, kind); }
+        @JavascriptInterface public void pad(int b, int lt, int rt, int lx, int ly, int rx, int ry) { link.pad(b, lt, rt, lx, ly, rx, ry); }
+        /** The controller is held sideways and fills the whole screen */
+        @JavascriptInterface public void sideways(final boolean on) {
+            runOnUiThread(new Runnable() { @Override public void run() {
+                setRequestedOrientation(on ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+                full = on; bars();
+            }});
+        }
         @JavascriptInterface public void power(int p) { link.power(p); }
         @JavascriptInterface public void keyboard(final boolean show) {
             runOnUiThread(new Runnable() { @Override public void run() {

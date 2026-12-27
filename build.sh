@@ -4,7 +4,7 @@
 set -e
 cd "$(dirname "$0")"; mkdir -p build/cls dist; rm -rf build/cls/*
 ( cd pc; x86_64-w64-mingw32-windres app.rc ../build/app.o
-  x86_64-w64-mingw32-gcc -municode -mwindows -O2 -s -static -Wall -Wextra -Wno-missing-field-initializers pcremote.c ../build/app.o -o "../dist/PC Remote.exe" -lws2_32 -lbcrypt -lgdi32 -lgdiplus -ldwmapi -lpowrprof -ladvapi32 -lole32 -loleaut32 -luuid )
+  x86_64-w64-mingw32-gcc -municode -mwindows -O2 -s -static -Wall -Wextra -Wno-missing-field-initializers pcremote.c ../build/app.o -o "../dist/PC Remote.exe" -lws2_32 -lbcrypt -lgdi32 -lgdiplus -ldwmapi -lpowrprof -ladvapi32 -lole32 -loleaut32 -luuid -lcfgmgr32 )
 J=/usr/lib/android-sdk/platforms/android-23/android.jar
 javac -nowarn -source 8 -target 8 -bootclasspath $J -d build/cls $(find phone/src -name '*.java')
 dalvik-exchange --dex --min-sdk-version=26 --output=build/classes.dex build/cls

@@ -6,11 +6,11 @@ A personal side project by Rishik Jha, designed and built with AI (Claude).
 
 ## Download
 
-Latest version: **1.4** (early version)
+Latest version: **1.5** (early version)
 
-- **Phone:** [PC-Remote-Android.apk](https://github.com/RJCONTACT/pc-remote/releases/download/v1.4/PC-Remote-Android.apk)
-- **Windows:** [PC-Remote-Windows.exe](https://github.com/RJCONTACT/pc-remote/releases/download/v1.4/PC-Remote-Windows.exe)
-- **Mac:** [PC-Remote-Mac.dmg](https://github.com/RJCONTACT/pc-remote/releases/download/v1.4/PC-Remote-Mac.dmg) (macOS 13 or later, Apple silicon and Intel)
+- **Phone:** [PC-Remote-Android.apk](https://github.com/RJCONTACT/pc-remote/releases/download/v1.5/PC-Remote-Android.apk)
+- **Windows:** [PC-Remote-Windows.exe](https://github.com/RJCONTACT/pc-remote/releases/download/v1.5/PC-Remote-Windows.exe)
+- **Mac:** [PC-Remote-Mac.dmg](https://github.com/RJCONTACT/pc-remote/releases/download/v1.5/PC-Remote-Mac.dmg) (macOS 13 or later, Apple silicon and Intel)
 
 You need the phone app, plus the one for your computer. [All versions and release notes](https://github.com/RJCONTACT/pc-remote/releases/)
 
@@ -22,6 +22,8 @@ You need the phone app, plus the one for your computer. [All versions and releas
 - **Touchpad:** slide, tap, drag, two-finger scroll
 - **Keyboard:** click a text box on the computer and the phone's keyboard opens; what you type appears there
 - **Media and power:** volume, mute, play or pause, lock, sleep
+- **Games (Windows):** a drawer with the games installed on the PC. Tap one to open it, or close the one being played
+- **Controller (Windows):** when a game starts, slide to turn the phone into an Xbox or PS5 style controller. Use the default layout, or move and resize the buttons yourself
 
 ## Design
 
@@ -60,7 +62,16 @@ The Ubuntu build writes `dist/PC Remote.exe` and `dist/PC-Remote.apk`. The first
 3. Pick your computer in the app and type the code shown on it.
 4. In Point mode, aim the phone and the cursor follows. If it's off, open **Settings** and choose **Calibrate the pointer**: hold the button, aim at the pointer, then let go.
 
+### Using the phone as a controller
+
+For games to see a real controller, the PC needs the free [ViGEmBus driver](https://github.com/nefarius/ViGEmBus/releases/latest), installed once. The phone app offers the download page the first time. It's made by Nefarius, not by this project, and no longer gets updates; some online games may not allow it.
+
+- **With the driver,** games see an Xbox 360 or PlayStation 4 controller. The driver has no PS5 one, so the PS5 layout shows up as a PS4 controller.
+- **Without it,** the buttons press keyboard keys (WASD, Space, E and so on) and the right stick moves the mouse.
+
 ## Limits
+
+- Games are found from Steam, Epic, Ubisoft Connect, GOG and Windows' own list of games. Others may not appear.
 
 - It can't unlock or wake the computer. On Windows it also can't answer administrator prompts or control apps running as administrator.
 - The pointer can drift. **Calibrate the pointer** in Settings lines it up again.
