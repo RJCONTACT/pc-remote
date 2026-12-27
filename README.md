@@ -6,11 +6,11 @@ A personal side project by Rishik Jha, designed and built with AI (Claude).
 
 ## Download
 
-Latest version: **1.5** (early version)
+Latest version: **1.5.1** (early version)
 
-- **Phone:** [PC-Remote-Android.apk](https://github.com/RJCONTACT/pc-remote/releases/download/v1.5/PC-Remote-Android.apk)
-- **Windows:** [PC-Remote-Windows.exe](https://github.com/RJCONTACT/pc-remote/releases/download/v1.5/PC-Remote-Windows.exe)
-- **Mac:** [PC-Remote-Mac.dmg](https://github.com/RJCONTACT/pc-remote/releases/download/v1.5/PC-Remote-Mac.dmg) (macOS 13 or later, Apple silicon and Intel)
+- **Phone:** [PC-Remote-Android.apk](https://github.com/RJCONTACT/pc-remote/releases/download/v1.5.1/PC-Remote-Android.apk)
+- **Windows:** [PC-Remote-Windows.exe](https://github.com/RJCONTACT/pc-remote/releases/download/v1.5.1/PC-Remote-Windows.exe)
+- **Mac:** [PC-Remote-Mac.dmg](https://github.com/RJCONTACT/pc-remote/releases/download/v1.5.1/PC-Remote-Mac.dmg) (macOS 13 or later, Apple silicon and Intel)
 
 You need the phone app, plus the one for your computer. [All versions and release notes](https://github.com/RJCONTACT/pc-remote/releases/)
 
@@ -22,6 +22,7 @@ You need the phone app, plus the one for your computer. [All versions and releas
 - **Touchpad:** slide, tap, drag, two-finger scroll
 - **Keyboard:** click a text box on the computer and the phone's keyboard opens; what you type appears there
 - **Media and power:** volume, mute, play or pause, lock, sleep
+- **Your layout:** in **Settings → Main controls**, choose **Bottom** to move the round control within thumb reach, or keep it at the **Top**
 - **Games (Windows):** a drawer with the games installed on the PC. Tap one to open it, or close the one being played
 - **Controller (Windows):** when a game starts, slide to turn the phone into an Xbox or PS5 style controller. Use the default layout, or move and resize the buttons yourself
 
