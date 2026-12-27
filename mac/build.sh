@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds dist/PC-Remote-Mac.dmg on a Mac with Xcode's command line tools. Works on Apple silicon and Intel, macOS 13 or later.
-set -e
+set -e; trap 'echo "error: build.sh stopped at line $LINENO: $BASH_COMMAND"' ERR
 cd "$(dirname "$0")"; B=../build/mac; A="$B/dmg/PC Remote.app"; rm -rf $B; mkdir -p "$A/Contents/MacOS" "$A/Contents/Resources" $B/icon.iconset ../dist
 for arch in arm64 x86_64; do swiftc -O -swift-version 5 -parse-as-library -target $arch-apple-macos13.0 PCRemote.swift -o $B/$arch & p="$p $!"; done
 for x in $p; do wait $x; done
@@ -14,5 +14,9 @@ cp Info.plist "$A/Contents/"
 codesign --force --sign - "$A"        # no paid Apple certificate, so macOS asks before the first opening (see README)
 codesign --verify --strict "$A"
 ln -s /Applications $B/dmg/Applications
-hdiutil create -quiet -ov -volname "PC Remote" -srcfolder $B/dmg -format UDZO ../dist/PC-Remote-Mac.dmg
+# Packing can fail with "Resource busy" while macOS is still scanning the new app, so it gets a few tries
+for try in 1 2 3 4 5; do
+  hdiutil create -ov -volname "PC Remote" -srcfolder $B/dmg -format UDZO ../dist/PC-Remote-Mac.dmg && break
+  [ $try = 5 ] && { echo "error: couldn't make the dmg"; exit 1; }; sleep 10
+done
 ls -l ../dist
