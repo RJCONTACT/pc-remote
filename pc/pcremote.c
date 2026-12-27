@@ -312,6 +312,7 @@ static void handle(const BYTE *m, int n) {
     case 'G': if (n == 1) driver_page(); break;
     case 'J': if (n == 3) pad_mode(!!m[1], m[2]); break;
     case 'Y': if (n == 13) pad_state(m + 1); break;
+    case 'V': if (n == 2) buzzOn = !!m[1]; break;
     case 'Z': release_all(); pad_release();
         if (n == 2 && m[1] == 0) LockWorkStation();
         if (n == 2 && m[1] == 1) SetSuspendState(FALSE, FALSE, FALSE);

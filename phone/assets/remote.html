@@ -176,6 +176,7 @@ header{display:flex;align-items:center;gap:8px;flex:none}
 .two button{flex:1;height:48px;background:none;box-shadow:none;color:var(--muted);border-radius:var(--r)}
 [data-os=android] .two button{border-radius:23px}
 #padset .row>button{flex:1;padding:0 8px}
+@media(max-height:400px){#padset{gap:8px;padding-top:12px;padding-bottom:10px}}
 .pairs{display:flex;flex-wrap:wrap;gap:14px}.pairs>div{flex:1 1 200px}.pairs p{margin-bottom:8px}
 #gamepad{position:fixed;inset:0;z-index:1;background:var(--bg);touch-action:none;overflow:hidden}
 html[data-os=mac] #gamepad{background:radial-gradient(50% 70% at 8% 60%,#184a9e,transparent 72%),radial-gradient(50% 70% at 96% 80%,#0e6596,transparent 72%),var(--bg)}
@@ -183,6 +184,8 @@ html[data-os=mac] #gamepad{background:radial-gradient(50% 70% at 8% 60%,#184a9e,
 .ctl{position:absolute;touch-action:none;border-radius:50%;display:grid;place-items:center;font-size:16px;font-weight:600;color:var(--text);background:var(--surface);box-shadow:var(--stroke)}
 .ctl.bar{border-radius:var(--r-tile)}
 .ctl.down,.ctl .down{background:var(--fill)!important;color:var(--on-fill)!important;transition:none}
+/* A trigger fills up as the finger slides down it */
+.ctl.trig.down{background:linear-gradient(var(--fill) var(--v,100%),#0000 0),var(--surface)!important}.ctl.trig.down:not(.deep){color:var(--text)!important}
 .ctl.group,.ctl.group.down{background:none!important;box-shadow:none}
 .group button{position:absolute;pointer-events:none;border-radius:50%;font-size:18px;font-weight:600;width:37%;height:37%}
 .group .n{left:31.5%;top:0}.group .s{left:31.5%;bottom:0}.group .w{left:0;top:31.5%}.group .e{right:0;top:31.5%}
@@ -212,18 +215,18 @@ input[type=range]{-webkit-appearance:none;width:100%;height:48px;margin:0;backgr
 input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--accent) var(--at),var(--edge) var(--at))}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-8px;border-radius:50%;background:var(--accent);border:0;box-shadow:inset 0 0 0 1px var(--line),inset 0 0 0 4px var(--bg)}
 [data-os=mac] input[type=range]::-webkit-slider-thumb{width:28px;height:28px;margin-top:-12px;background:#fff;box-shadow:0 2px 6px #0006}
-#auto{-webkit-appearance:none;position:relative;flex:none;width:40px;height:20px;margin:0;border-radius:20px;border:1px solid var(--edge);transition:background-color var(--quick)}
-#auto::before{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:var(--edge);transition:transform var(--quick)}
-#auto:checked{background:var(--accent);border-color:var(--accent)}
-#auto:checked::before{background:var(--bg);transform:translateX(20px)}
-[data-os=mac] #auto{width:51px;height:31px;border:0;background:var(--chosen)}
-[data-os=mac] #auto::before{width:27px;height:27px;background:#fff}
-[data-os=mac] #auto:checked{background:var(--good)}
+#auto,#rumble{-webkit-appearance:none;position:relative;flex:none;width:40px;height:20px;margin:0;border-radius:20px;border:1px solid var(--edge);transition:background-color var(--quick)}
+#auto::before,#rumble::before{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:var(--edge);transition:transform var(--quick)}
+#auto:checked,#rumble:checked{background:var(--accent);border-color:var(--accent)}
+#auto:checked::before,#rumble:checked::before{background:var(--bg);transform:translateX(20px)}
+[data-os=mac] #auto,[data-os=mac] #rumble{width:51px;height:31px;border:0;background:var(--chosen)}
+[data-os=mac] #auto::before,[data-os=mac] #rumble::before{width:27px;height:27px;background:#fff}
+[data-os=mac] #auto:checked,[data-os=mac] #rumble:checked{background:var(--good)}
 [data-os=android] input[type=range]::-webkit-slider-runnable-track{height:16px;border-radius:8px;background:linear-gradient(90deg,var(--accent) calc(var(--at) - 8px),transparent 0 calc(var(--at) + 8px),#33475f 0)}
 [data-os=android] input[type=range]::-webkit-slider-thumb{width:4px;height:44px;margin-top:-14px;border-radius:2px;box-shadow:none}
-[data-os=android] #auto{width:52px;height:32px;border-width:2px}
-[data-os=android] #auto::before{left:6px;top:6px;width:16px;height:16px}
-[data-os=android] #auto:checked::before{left:2px;top:2px;width:24px;height:24px;background:var(--on-fill)}
+[data-os=android] #auto,[data-os=android] #rumble{width:52px;height:32px;border-width:2px}
+[data-os=android] #auto::before,[data-os=android] #rumble::before{left:6px;top:6px;width:16px;height:16px}
+[data-os=android] #auto:checked::before,[data-os=android] #rumble:checked::before{left:2px;top:2px;width:24px;height:24px;background:var(--on-fill)}
 #pcs{display:flex;flex-direction:column;gap:10px}
 #pcs .on{background:var(--surface)!important;color:var(--text)!important;box-shadow:inset 0 0 0 2px var(--accent)}
 .sheet .quiet{background:none;box-shadow:none;color:var(--accent);height:48px}
@@ -364,6 +367,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;heigh
     <div><p id="h-kind">Type</p><div class="two" role="group" aria-labelledby="h-kind"><button data-kind="xbox">Xbox</button><button data-kind="ps">PS5</button></div></div>
     <div><p id="h-lay">Buttons</p><div class="two" role="group" aria-labelledby="h-lay"><button data-lay="default">Default</button><button data-lay="custom">Custom</button></div></div>
   </div>
+  <label id="rumbleRow" style="flex-direction:row;align-items:center;justify-content:space-between;min-height:48px">Rumble from games<input type="checkbox" id="rumble"></label>
   <div class="row"><button id="padEdit">Customize buttons</button><button data-quit hidden>Close game</button><button id="drvOpen" hidden>Get driver</button></div>
   <button class="on" data-close>Done</button>
 </div>
@@ -421,7 +425,7 @@ function paintState(){
 function onStatus(s){
   base = STATES[s] || STATES.searching; online = s === 'connected'; paintState();
   if (!online) letGo();
-  if (online) { picsAsked = false; N.games(false); if (padOn) N.padMode(true, kind === 'ps' ? 1 : 0); }
+  if (online) { picsAsked = false; N.games(false); if (padOn) { N.padMode(true, kind === 'ps' ? 1 : 0); N.rumble(rumbles()); } }
   padNote();
   if (s === 'connected') { store.set('paired', '1'); if (!$('#pair').hidden) { show('#pair', false); $('#code').blur(); } applyMode(); }
   if (s === 'unpaired') openPair();
@@ -438,8 +442,11 @@ function onInfo(p){                                // name, blocked, whole size,
 
 // ---------- Pressing ----------
 // One behaviour shared by every button Instance: finger down = Pressed variant, finger up = Default.
-const holding = new Set();
+const holding = new Set(), felt = new WeakSet();   // felt = vibrates by itself, the moment a finger lands
+// Every other button vibrates when it is tapped
+document.addEventListener('click', e => { const b = e.target.closest('button,input[type=checkbox]'); if (b && !felt.has(b) && !b.closest('#scroll,[id^="c-"]')) N.buzz(); }, true);
 function press(el, down, up){
+  felt.add(el);
   let id = null, touched = -1e4;
   const end = () => { if (id === null) return; id = null; touched = performance.now(); holding.delete(end); el.classList.remove('down'); up && up(); };
   el.addEventListener('pointerdown', e => {
@@ -505,12 +512,12 @@ putControls(store.get('place', 'top'));
 
 // ---------- Scroll strip ----------
 (() => {
-  const el = $('#scroll'); let y = null, id, far = 0, touched = -1e4;
-  const step = up => online ? N.scroll(up ? 240 : -240, 0) : toast('Not connected to the PC');
+  const el = $('#scroll'); let y = null, id, far = 0, touched = -1e4, turned = 0;
+  const step = up => { if (!online) return toast('Not connected to the PC'); N.tick(); N.scroll(up ? 240 : -240, 0); };
   el.querySelectorAll('button').forEach((b, i) => b.onclick = () => { if (performance.now() - touched > 700) step(!i); });
-  el.addEventListener('pointerdown', e => { if (y !== null) return; id = e.pointerId; y = e.clientY; far = 0; el.setPointerCapture(id); });
+  el.addEventListener('pointerdown', e => { if (y !== null) return; id = e.pointerId; y = e.clientY; far = turned = 0; el.setPointerCapture(id); });
   el.addEventListener('pointermove', e => { if (y === null || e.pointerId !== id) return; far += Math.abs(e.movementY);
-    const d = Math.round((e.clientY - y) * 5); if (Math.abs(d) >= 15) { N.scroll(d, 0); y = e.clientY; } });
+    const d = Math.round((e.clientY - y) * 5); if (Math.abs(d) >= 15) { N.scroll(d, 0); y = e.clientY; turned += Math.abs(d); if (turned >= 120 && online) { turned = 0; N.tick(); } } });   // a light tick, like the notches of a mouse wheel
   for (const n of ['pointerup', 'pointercancel']) el.addEventListener(n, e => { if (e.pointerId !== id || y === null) return;
     y = null; touched = performance.now();              // a tap on either half scrolls one step
     if (n === 'pointerup' && far < 8) { const r = el.getBoundingClientRect(); step(e.clientY < r.top + r.height / 2); } });
@@ -586,7 +593,7 @@ box.addEventListener('input', sync);
 box.addEventListener('focus', () => { if (!box.value) resetText(); box.setSelectionRange(box.value.length, box.value.length); });
 // The PC types at its own cursor, so keep ours at the end too
 document.addEventListener('selectionchange', () => { if (document.activeElement === box && !composing && box.selectionStart === box.selectionEnd && box.selectionEnd !== box.value.length) box.setSelectionRange(box.value.length, box.value.length); });
-$$('#keys button').forEach(b => { b.onpointerdown = e => e.preventDefault(); b.onclick = () => { if (!online) return toast('Not connected to the PC'); N.buzz(); key(+b.dataset.k); }; });
+$$('#keys button').forEach(b => { b.onpointerdown = e => e.preventDefault(); b.onclick = () => { if (!online) return toast('Not connected to the PC'); key(+b.dataset.k); }; });
 let autoOpened = false;
 function typing(on, auto){
   autoOpened = on && !!auto;
@@ -648,7 +655,7 @@ function onMore(p){
   if (p[0] === 'L') { hasDriver(p[1] === '1'); games = []; for (let i = 2; i + 1 < p.length; i += 2) games.push({id: p[i], name: p[i + 1]}); $('#drawer').hidden = false; paintGames(); padHow(); }
   if (p[0] === 'I') { pics[p[1]] = 'data:image/png;base64,' + p[2]; const i = document.getElementById('g-' + p[1]); if (i) i.replaceWith(picture(p[1])); }
   if (p[0] === 'Q') { playing = {id: p[1], name: p[2]}; paintGames(); if (!p[1]) declined = ''; gameChanged(); }
-  if (p[0] === 'C') { if (p[1] !== '0') hasDriver(p[1] === '2'); padHow(); }
+  if (p[0] === 'C') { if (p[1] !== '0') hasDriver(p[1] === '2'); canRumble = p[3] === '1'; padHow(); }
 }
 function picture(id){
   const g = games.find(g => g.id === id), e = document.createElement(pics[id] ? 'img' : 'i');
@@ -662,7 +669,7 @@ function paintGames(){
   for (const g of games) {
     const b = document.createElement('button'), n = document.createElement('span'); n.textContent = g.name; b.append(picture(g.id), n);
     if (g.id === playing.id) { const s = document.createElement('small'); s.textContent = 'Playing'; b.append(s); }
-    b.onclick = () => { if (!online) return toast('Not connected to the PC'); N.buzz(); declined = ''; show('#games', false);
+    b.onclick = () => { if (!online) return toast('Not connected to the PC'); declined = ''; show('#games', false);
       if (g.id === playing.id) return askIn(); N.open(g.id); toast('Opening ' + g.name + ' on the PC'); };
     l.append(b);
   }
@@ -700,7 +707,7 @@ $('#askNo').onclick = askNo;
 $('#scrim').onclick = () => { if (!$('#ask').hidden) askNo(); else { show('#padset', false); show('#driver', false); } };
 const slideTo = x => $('#slide').style.setProperty('--x', x + 'px');
 (() => {
-  const k = $('#slide button'), s = $('#slide'); let id = null, from, x = 0, touched = -1e4;
+  const k = $('#slide button'), s = $('#slide'); felt.add(k); let id = null, from, x = 0, touched = -1e4;
   const room = () => s.clientWidth - 64, yes = () => { slideTo(room()); N.buzz(); const f = askYes; show('#ask', false); f && f(); };
   k.addEventListener('pointerdown', e => { if (id !== null) return; id = e.pointerId; from = e.clientX; x = 0; touched = performance.now(); s.classList.add('drag'); try { k.setPointerCapture(id); } catch {} });
   k.addEventListener('pointermove', e => { if (e.pointerId === id) slideTo(x = Math.max(0, Math.min(room(), e.clientX - from))); });
@@ -718,20 +725,20 @@ const SHAPE = { n: line('<path d="M12 4.5 20.5 19h-17z"/>'), e: line('<circle cx
 const ICON = { view: `<svg viewBox="0 0 24 24"><path d="M7.51758 5H6.00932C6.13697 3.32189 7.53905 2 9.24988 2H17.25C19.8733 2 22 4.12665 22 6.75V14.75C22 16.4608 20.6781 17.8629 19 17.9905V16.4823C19.8481 16.361 20.5 15.6316 20.5 14.75V6.75C20.5 4.95507 19.0449 3.5 17.25 3.5H9.24988C8.36825 3.5 7.63889 4.15193 7.51758 5ZM5.25003 6C3.45509 6 2 7.45507 2 9.25V18.75C2 20.5449 3.45509 22 5.25003 22H14.7501C16.5451 22 18.0002 20.5449 18.0002 18.75V9.25C18.0002 7.45507 16.5451 6 14.7501 6H5.25003ZM3.50001 9.25C3.50001 8.2835 4.28352 7.5 5.25003 7.5H14.7501C15.7166 7.5 16.5001 8.2835 16.5001 9.25V18.75C16.5001 19.7165 15.7166 20.5 14.7501 20.5H5.25003C4.28352 20.5 3.50001 19.7165 3.50001 18.75V9.25Z"/></svg>`, menu: `<svg viewBox="0 0 24 24"><path d="M2.75254 17.9997H21.2525C21.6668 17.9997 22.0025 18.3355 22.0025 18.7497C22.0025 19.1294 21.7204 19.4432 21.3543 19.4928L21.2525 19.4997H2.75254C2.33832 19.4997 2.00254 19.1639 2.00254 18.7497C2.00254 18.37 2.28469 18.0562 2.65077 18.0065L2.75254 17.9997H21.2525H2.75254ZM2.75254 11.5027H21.2525C21.6668 11.5027 22.0025 11.8385 22.0025 12.2527C22.0025 12.6324 21.7204 12.9462 21.3543 12.9959L21.2525 13.0027H2.75254C2.33832 13.0027 2.00254 12.6669 2.00254 12.2527C2.00254 11.873 2.28469 11.5592 2.65077 11.5095L2.75254 11.5027H21.2525H2.75254ZM2.75168 5.00293H21.2517C21.6659 5.00293 22.0017 5.33872 22.0017 5.75293C22.0017 6.13263 21.7195 6.44642 21.3535 6.49608L21.2517 6.50293H2.75168C2.33746 6.50293 2.00168 6.16714 2.00168 5.75293C2.00168 5.37323 2.28383 5.05944 2.64991 5.00978L2.75168 5.00293H21.2517H2.75168Z"/></svg>`, share: `<svg viewBox="0 0 24 24"><path d="M10.2499 2.99985C10.6641 2.99985 10.9999 3.33571 10.9999 3.74985C10.9999 4.16407 10.6642 4.49985 10.2499 4.49985H6.74994C5.50735 4.49985 4.50002 5.50728 4.49994 6.74985V17.2499L4.51166 17.4803C4.62708 18.6147 5.58511 19.4999 6.74994 19.4999H17.2499C18.4926 19.4999 19.4999 18.4925 19.4999 17.2499V15.2499C19.5 14.8357 19.8358 14.4999 20.2499 14.4999C20.6641 14.4999 20.9999 14.8357 20.9999 15.2499V17.2499C20.9999 19.3209 19.321 20.9999 17.2499 20.9999H6.74994C4.74372 20.9999 3.10545 19.4244 3.00482 17.4432L2.99994 17.2499V6.74985C3.00002 4.67885 4.67892 2.99985 6.74994 2.99985H10.2499ZM14.9365 2.06821C15.2025 1.94588 15.5159 1.98997 15.7382 2.18052L22.7382 8.18052C22.8985 8.31798 22.9937 8.5173 22.9999 8.72837C23.006 8.93935 22.9224 9.14336 22.7704 9.28989L15.7704 16.0399C15.554 16.2486 15.2337 16.3077 14.957 16.1903C14.6801 16.0726 14.4999 15.8007 14.4999 15.4999V12.5243C13.4856 12.5878 12.5295 12.7971 11.5605 13.2928C10.4241 13.8742 9.21636 14.8744 7.87103 16.5956L7.59955 16.9501C7.40582 17.2081 7.06877 17.3138 6.76263 17.2118C6.4564 17.1097 6.24994 16.8227 6.24994 16.4999C6.24996 13.6426 6.93653 10.9108 8.41791 8.87192C9.79374 6.97863 11.8288 5.72528 14.4999 5.52817V2.74985L14.5078 2.64146C14.5441 2.39271 14.7037 2.17528 14.9365 2.06821ZM15.9999 6.24985C15.9999 6.66407 15.6642 6.99985 15.2499 6.99985C12.6932 6.99985 10.8549 8.06982 9.63177 9.75278C8.75381 10.961 8.17788 12.5099 7.91498 14.2459C8.91528 13.1985 9.89191 12.4608 10.8769 11.9569C12.3601 11.1981 13.8009 10.9999 15.2499 10.9999C15.4488 10.9999 15.6396 11.079 15.7802 11.2196C15.9208 11.3602 15.9999 11.551 15.9999 11.7499V13.7342L21.1347 8.78208L15.9999 4.37974V6.24985Z"/></svg>`, home: `<svg viewBox="0 0 24 24"><path d="M10.5495 2.53189C11.3874 1.82531 12.6126 1.82531 13.4505 2.5319L20.2005 8.224C20.7074 8.65152 21 9.2809 21 9.94406L21 19.2539C21 20.2204 20.2165 21.0039 19.25 21.0039H15.75C14.7835 21.0039 14 20.2204 14 19.2539L14 14.2468C14 14.1088 13.8881 13.9968 13.75 13.9968H10.25C10.1119 13.9968 9.99999 14.1088 9.99999 14.2468L9.99999 19.2539C9.99999 20.2204 9.2165 21.0039 8.25 21.0039H4.75C3.7835 21.0039 3 20.2204 3 19.2539V9.94406C3 9.2809 3.29255 8.65152 3.79952 8.224L10.5495 2.53189ZM12.4835 3.6786C12.2042 3.44307 11.7958 3.44307 11.5165 3.6786L4.76651 9.37071C4.59752 9.51321 4.5 9.72301 4.5 9.94406L4.5 19.2539C4.5 19.392 4.61193 19.5039 4.75 19.5039H8.25C8.38807 19.5039 8.49999 19.392 8.49999 19.2539L8.49999 14.2468C8.49999 13.2803 9.2835 12.4968 10.25 12.4968H13.75C14.7165 12.4968 15.5 13.2803 15.5 14.2468L15.5 19.2539C15.5 19.392 15.6119 19.5039 15.75 19.5039H19.25C19.3881 19.5039 19.5 19.392 19.5 19.2539L19.5 9.94406C19.5 9.72301 19.4025 9.51321 19.2335 9.37071L12.4835 3.6786Z"/></svg>`, up: $('#pad .u').innerHTML, down: $('#pad .d').innerHTML, left: $('#pad .l').innerHTML, right: $('#pad .r').innerHTML };
 // Each control: its button number, its size (width, height), then what it says and is called on Xbox and on PlayStation
 const CTL = {
-  lt: [0, 26, 15, 'LT', 'L2'], lb: [0x100, 26, 14, 'LB', 'L1'], rt: [0, 26, 15, 'RT', 'R2'], rb: [0x200, 26, 14, 'RB', 'R1'],
+  lt: [0, 42, 19, 'LT', 'L2'], lb: [0x100, 42, 12.5, 'LB', 'L1'], rt: [0, 42, 19, 'RT', 'R2'], rb: [0x200, 42, 12.5, 'RB', 'R1'],
   back: [0x20, 14, 14, ICON.view, ICON.share, 'View', 'Create'], guide: [0x400, 14, 14, ICON.home, ICON.home, 'Xbox button', 'PS button'], start: [0x10, 14, 14, ICON.menu, ICON.menu, 'Menu', 'Options'],
   touch: [0x800, 30, 14, '', 'Touchpad'], l3: [0x40, 14, 14, 'L3', 'L3'], r3: [0x80, 14, 14, 'R3', 'R3'],
   ls: [0, 40, 40, '', '', 'Left stick', 'Left stick'], rs: [0, 36, 36, '', '', 'Right stick', 'Right stick'], dpad: [0, 36, 36, '', '', 'D-pad', 'D-pad'], face: [0, 42, 42, '', '', 'Action buttons', 'Action buttons'],
 };
-// Default layouts, like the real controllers. Distances are in hundredths of the screen's height, from the left (l), right (r) or middle (c).
+// Default layouts, like the real controllers: the triggers are furthest away, with the bumpers just before them. Distances are in hundredths of the screen's height, from the left (l), right (r) or middle (c).
 const PLACE = {
-  xbox: { lt: 'l17,10', lb: 'l46,10', rt: 'r17,10', rb: 'r46,10', back: 'c-20,32', guide: 'c0,32', start: 'c20,32', l3: 'l10,88', r3: 'r10,88', ls: 'l30,50', dpad: 'l62,78', rs: 'r66,78', face: 'r30,50' },
-  ps: { lt: 'l17,10', lb: 'l46,10', rt: 'r17,10', rb: 'r46,10', back: 'c-26,32', touch: 'c0,32', start: 'c26,32', guide: 'c0,52', l3: 'l10,88', r3: 'r10,88', dpad: 'l30,48', ls: 'l64,77', rs: 'r64,77', face: 'r30,48' },
+  xbox: { lt: 'l24,11', lb: 'l24,28', rt: 'r24,11', rb: 'r24,28', back: 'c-20,32', guide: 'c0,32', start: 'c20,32', l3: 'l10,88', r3: 'r10,88', ls: 'l30,56', dpad: 'l62,78', rs: 'r66,78', face: 'r30,57' },
+  ps: { lt: 'l24,11', lb: 'l24,28', rt: 'r24,11', rb: 'r24,28', back: 'c-26,32', touch: 'c0,32', start: 'c26,32', guide: 'c0,52', l3: 'l10,88', r3: 'r10,88', dpad: 'l30,55', ls: 'l64,77', rs: 'r64,77', face: 'r30,57' },
 };
 const own = () => { try { return JSON.parse(store.get('padCustom-' + kind, '{}')) || {}; } catch { return {}; } };
 const el = n => $('#c-' + n);
 for (const n in CTL) {
-  const d = document.createElement(['ls', 'rs', 'dpad', 'face'].includes(n) ? 'div' : 'button'); d.className = 'ctl'; d.id = 'c-' + n; $('#gamepad').insertBefore(d, $('#editBar'));
+  const d = document.createElement(['ls', 'rs', 'dpad', 'face'].includes(n) ? 'div' : 'button'); d.className = 'ctl' + (n === 'lt' || n === 'rt' ? ' trig' : ''); d.id = 'c-' + n; $('#gamepad').insertBefore(d, $('#editBar'));
   if (n === 'ls' || n === 'rs') { d.classList.add('stick'); d.innerHTML = '<b></b>'; stick(d, n[0]); }
   else if (n === 'dpad' || n === 'face') { d.classList.add('group'); d.innerHTML = '<button class="n"></button><button class="w"></button><button class="e"></button><button class="s"></button>'; cluster(d, n); }
   else { if (CTL[n][1] > 20) d.classList.add('bar'); single(d, n); }
@@ -757,8 +764,12 @@ function paintPad(){
   ['n', 'w', 'e', 's'].forEach((c, i) => { const b = $('#c-face .' + c); b.innerHTML = ps ? SHAPE[c] : 'YXBA'[i]; b.setAttribute('aria-label', (ps ? ['Triangle', 'Square', 'Circle', 'Cross'] : ['Y', 'X', 'B', 'A'])[i]); });
   place(); padHow();
 }
-const padHow = () => $('#padHow').textContent = W(driver ? (kind === 'ps' ? 'Games see a PlayStation 4 controller, the newest kind the PC can pretend to have.' : 'Games see a real Xbox controller.')
-  : 'This PC has no controller driver yet, so the buttons press keyboard keys and the right stick moves the mouse.');
+// Rumble: the PC passes it on only while this is on, so switching it off saves battery on both sides
+let canRumble = true;
+const rumbles = () => store.get('rumble', '1') === '1';
+$('#rumble').checked = rumbles(); $('#rumble').onchange = e => { store.set('rumble', e.target.checked ? '1' : '0'); N.rumble(e.target.checked); padHow(); };
+const padHow = () => { $('#rumbleRow').hidden = !driver; return $('#padHow').textContent = driver && rumbles() && !canRumble ? 'To feel the game rumble, update PC Remote on your PC.' : W(driver ? (kind === 'ps' ? 'Games see a PlayStation 4 controller, the newest kind the PC can pretend to have.' : 'Games see a real Xbox controller.')
+  : 'This PC has no controller driver yet, so the buttons press keyboard keys and the right stick moves the mouse.'); };
 // Without the driver the controller still works, as keyboard and mouse. So this is offered once, and stays in the controller's settings.
 let drvT = 0, drvTries = 0;
 function offerDriver(){ if (driver || !online || store.get('driverOffered', '')) return; store.set('driverOffered', '1'); show('#driver', true); }
@@ -773,7 +784,7 @@ function controller(on){
   if (on === padOn) return;
   letGo(); if (on && !$('#type').hidden) typing(false);
   padOn = on; if (!on) edit(false); $('#gamepad').hidden = !on; N.sideways(on);
-  if (online) N.padMode(on, kind === 'ps' ? 1 : 0);
+  if (online) { N.padMode(on, kind === 'ps' ? 1 : 0); N.rumble(on && rumbles()); }
   $('main').inert = on || anySheet(); applyMode(); paintPad(); padNote();
   if (!on) $('#drawer').focus();
 }
@@ -791,8 +802,26 @@ function finger(d, move, up){
 }
 function pulse(d, down, up){ d.addEventListener('click', () => { if (editing || performance.now() - (d.touched || -1e4) < 700) return; down(); sendPad(); setTimeout(() => { up(); sendPad(); }, 90); }); }   // TalkBack
 function single(d, n){
-  const t = n === 'lt' || n === 'rt', down = () => { if (t) pad[n] = 255; else pad.b |= CTL[n][0]; }, up = () => { if (t) pad[n] = 0; else pad.b &= ~CTL[n][0]; };
+  if (n === 'lt' || n === 'rt') return trigger(d, n);
+  const down = () => { pad.b |= CTL[n][0]; }, up = () => { pad.b &= ~CTL[n][0]; };
   finger(d, down, up); pulse(d, down, up);
+}
+// Triggers. A tap, or holding still, is a full press. Sliding sets the strength: light at the top, full near the bottom.
+// Keyboard and mouse mode only knows pressed or not, so there it is always a full press.
+function trigger(d, n){
+  let t = 0, slid = false, from = null, on = false;
+  const set = v => { pad[n] = v; d.style.setProperty('--v', Math.round(v / 2.55) + '%'); d.classList.toggle('deep', v > 140); };
+  const at = y => Math.round(255 * (y < .15 ? .2 : y < .5 ? .2 + (y - .15) / .35 * .3 : y < .8 ? .5 + (y - .5) / .3 * .5 : 1));
+  finger(d, (e, r) => {
+    if (!on) { clearTimeout(t); on = true; slid = false; from = e.clientY; if (driver) t = setTimeout(() => { t = 0; if (!slid) { set(255); sendPad(); } }, 150); }
+    else if (Math.abs(e.clientY - from) > 6) slid = true;
+    if (!driver) set(255); else if (slid || t) set(at((e.clientY - r.top) / r.height));
+  }, () => {
+    on = false; const quick = t && !slid; clearTimeout(t); t = 0;
+    if (!quick) return set(0);
+    set(255); t = setTimeout(() => { t = 0; set(0); sendPad(); }, 70);          // a tap that was over before it counted as full
+  });
+  pulse(d, () => set(255), () => set(0));
 }
 function stick(d, s){
   finger(d, (e, r) => {

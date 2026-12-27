@@ -22,7 +22,7 @@ public class Link {
         void onAddress(String ip);
         /** 0 = left a text box, 1 = in a text box, 2 = in a password box */
         void onField(int kind);
-        /** Games and the controller: L = games installed, I = one game's picture, Q = the game being played, C = controller on or off */
+        /** Games and the controller: L = games installed, I = one game's picture, Q = the game being played, C = controller on or off, V = rumble */
         void onMore(String[] parts);
     }
     /** Makes sure traffic leaves over Wi-Fi even if mobile data or a VPN is on. */
@@ -108,6 +108,8 @@ public class Link {
     public void getDriver() { send(new byte[]{'G'}); }
     /** kind: 0 = Xbox, 1 = PlayStation */
     public void padMode(boolean on, int kind) { send(new byte[]{'J', (byte) (on ? 1 : 0), (byte) kind}); }
+    /** Asks the PC to pass on the game's rumble, or to stop. PCs with an older app ignore it. */
+    public void rumble(boolean on) { send(new byte[]{'V', (byte) (on ? 1 : 0)}); }
     /** The whole controller at once. Sticks go from -32767 to 32767, up and right are positive. */
     public void pad(int buttons, int lt, int rt, int lx, int ly, int rx, int ry) {
         send(new byte[]{'Y', (byte) (buttons >> 8), (byte) buttons, (byte) lt, (byte) rt, (byte) (lx >> 8), (byte) lx,
@@ -128,6 +130,7 @@ public class Link {
         }
     }
 
+    private static boolean held(byte a, byte b) { return a == b || (a != 0 && b != 0); }
     private static byte[] pair(char t, int a, int b) {
         a = lim(a); b = lim(b);
         return new byte[]{(byte) t, (byte) (a >> 8), (byte) a, (byte) (b >> 8), (byte) b};
@@ -145,7 +148,7 @@ public class Link {
             byte[] last = out.isEmpty() ? null : out.getLast();
             // If Wi-Fi hiccups, merge queued movement so the pointer catches up instantly
             if (last != null && last[0] == m[0] && m[0] == 'M') out.removeLast();
-            else if (last != null && last[0] == m[0] && m[0] == 'Y' && last[1] == m[1] && last[2] == m[2] && last[3] == m[3] && last[4] == m[4]) out.removeLast();   // only the sticks moved
+            else if (last != null && last[0] == m[0] && m[0] == 'Y' && last[1] == m[1] && last[2] == m[2] && held(last[3], m[3]) && held(last[4], m[4])) out.removeLast();   // only the sticks moved, or a trigger that stays pressed
             else if (last != null && last[0] == m[0] && (m[0] == 'R' || m[0] == 'S')) {
                 out.removeLast();
                 m = pair((char) m[0], get16(last, 1) + get16(m, 1), get16(last, 3) + get16(m, 3));
@@ -253,7 +256,7 @@ public class Link {
                     if (quit) break;
                     if (t.charAt(0) == 'G') { ready = false; status("taken"); quit = true; break; }  // another phone took over
                     if (t.charAt(0) == 'E') ev.onField(t.charAt(1) - '0');
-                    else if ("LIQC".indexOf(t.charAt(0)) >= 0) ev.onMore(t.split("\t", -1));
+                    else if ("LIQCV".indexOf(t.charAt(0)) >= 0) ev.onMore(t.split("\t", -1));
                     else ev.onInfo(t.substring(2).split("\t"));
                 }
             } finally { if (writer != null) writer.interrupt(); }

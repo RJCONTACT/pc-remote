@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="in.rishik.pcremote"
-    android:versionCode="7" android:versionName="1.5.1">
+    android:versionCode="8" android:versionName="1.6">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
   <uses-permission android:name="android.permission.INTERNET"/>
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+  <!-- Lets a game's rumble reach your hand. Android grants it without asking. -->
+  <uses-permission android:name="android.permission.VIBRATE"/>
   <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS"/>
   <application android:label="PC Remote" android:icon="@mipmap/icon" android:theme="@style/Remote" android:allowBackup="false">
     <!-- Stop the built-in browser engine sending usage statistics to Google -->

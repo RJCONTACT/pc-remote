@@ -88,6 +88,7 @@ public class MainActivity extends Activity implements SensorEventListener, Link.
         super.onPause();
         resumed = false;
         sense();
+        rumble(0);
         js("hostPause", null);
         link.releaseAll();
         connected = false;
@@ -161,7 +162,39 @@ public class MainActivity extends Activity implements SensorEventListener, Link.
         if (!same) js("onInfo", new JSONArray(java.util.Arrays.asList(p)));
     }
     @Override public void onField(int kind) { js("onField", new JSONArray().put(kind).opt(0)); }
-    @Override public void onMore(String[] p) { js("onMore", new JSONArray(java.util.Arrays.asList(p))); }
+    // ---------- Rumble ----------
+    private volatile boolean rumbles;
+    private int strength;                  // 0 = still; used on the screen's thread only
+    private final Runnable again = new Runnable() { @Override public void run() { if (strength > 0) shake(strength); } };
+    /** Two motors in a controller, one in a phone: the stronger one is felt. */
+    private void rumble(final int level) {
+        runOnUiThread(new Runnable() { @Override public void run() {
+            int was = strength; strength = resumed && rumbles ? Math.max(0, Math.min(255, level)) : 0;
+            if (strength > 0) shake(strength);
+            else if (was > 0) { web.removeCallbacks(again); Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE); if (v != null) v.cancel(); }
+        }});
+    }
+    /** Stops by itself after 1.5 seconds. The PC repeats the level every second, so a lost connection never leaves the phone shaking. */
+    private void shake(int level) {
+        Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+        if (v == null || !v.hasVibrator()) return;
+        try {   // VibrationEffect is newer than the Android files this is built with, so it is looked up by name
+            Class<?> fx = Class.forName("android.os.VibrationEffect"); Object e;
+            if ((Boolean) Vibrator.class.getMethod("hasAmplitudeControl").invoke(v))
+                e = fx.getMethod("createOneShot", long.class, int.class).invoke(null, 1500L, 40 + level * 215 / 255);
+            else {                                         // full strength only: weak rumble becomes short pulses
+                long[] t = new long[60];
+                for (int i = 0; i < 60; i += 2) { t[i + 1] = 12 + level * 38 / 255; t[i] = 50 - t[i + 1]; }
+                e = fx.getMethod("createWaveform", long[].class, int.class).invoke(null, t, -1);
+            }
+            Vibrator.class.getMethod("vibrate", fx, android.media.AudioAttributes.class).invoke(v, e,
+                new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_GAME).build());
+        } catch (Exception ignored) {}
+    }
+    @Override public void onMore(String[] p) {
+        if (p[0].equals("V")) { try { rumble(Math.max(Integer.parseInt(p[1]), Integer.parseInt(p[2]) * 3 / 4)); } catch (Exception ignored) {} return; }
+        js("onMore", new JSONArray(java.util.Arrays.asList(p)));
+    }
     @Override public void onAddress(String ip) {
         String[] q = pending;
         if (q != null) q[1] = ip; else prefs.edit().putString("ip", ip).apply();
@@ -237,6 +270,7 @@ public class MainActivity extends Activity implements SensorEventListener, Link.
         @JavascriptInterface public void getDriver() { link.getDriver(); }
         @JavascriptInterface public void padMode(boolean on, int kind) { link.padMode(on, kind); }
         @JavascriptInterface public void pad(int b, int lt, int rt, int lx, int ly, int rx, int ry) { link.pad(b, lt, rt, lx, ly, rx, ry); }
+        @JavascriptInterface public void rumble(boolean on) { rumbles = on; link.rumble(on); if (!on) MainActivity.this.rumble(0); }
         /** The controller is held sideways and fills the whole screen */
         @JavascriptInterface public void sideways(final boolean on) {
             runOnUiThread(new Runnable() { @Override public void run() {
@@ -261,9 +295,14 @@ public class MainActivity extends Activity implements SensorEventListener, Link.
                 getWindow().setStatusBarColor(c); getWindow().setNavigationBarColor(c);
             }});
         }
+        /** Lighter than buzz: one notch of the scroll strip */
+        @JavascriptInterface public void tick() {
+            runOnUiThread(new Runnable() { @Override public void run() { web.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); }});
+        }
         @JavascriptInterface public void buzz() {
             runOnUiThread(new Runnable() { @Override public void run() {
                 web.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+                if (strength > 0) { web.removeCallbacks(again); web.postDelayed(again, 30); }   // a button's tick cuts the rumble short: pick it up again
             }});
         }
     }

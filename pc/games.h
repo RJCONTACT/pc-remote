@@ -368,6 +368,7 @@ typedef struct { ULONG size, serial; } VigHead;
 typedef struct { ULONG size, serial; int type; USHORT vid, pid; } VigPlug;
 typedef struct { ULONG size, serial; Pad r; } VigXbox;
 typedef struct { ULONG size, serial; struct { BYTE lx, ly, rx, ry; USHORT b; BYTE special, lt, rt; } r; } VigPs;
+typedef struct { ULONG size, serial; BYTE m[8]; } VigBuzz;                  /* Xbox: big motor, small motor, light. PlayStation: small, big, light's colour */
 #define VIG(n) CTL_CODE(FILE_DEVICE_BUS_EXTENDER, 0x801 + (n), METHOD_BUFFERED, FILE_WRITE_DATA)
 enum { PAD_TOUCH = 0x0800 };           /* a spare bit in Xbox's own list, used for PlayStation's touchpad button */
 
@@ -449,6 +450,46 @@ static void pad_upgrade(void) {
     LeaveCriticalSection(&lock);
 }
 
+/* ---------- Rumble ----------
+ * The driver answers a waiting question each time the game changes the motors. Four questions wait at once, so a quick
+ * "on, off" is never missed. The phone is told at most 33 times a second, and once a second while it lasts: it stops by
+ * itself when it hears nothing more. */
+static volatile LONG buzzOn;           /* the phone wants rumble; it asks again each time it connects */
+static HANDLE buzzStop, buzzThread;
+static DWORD WINAPI buzzer(LPVOID arg) {
+    enum { RING = 4, CODES = 0x200 };
+    int ps = (int)(INT_PTR)arg, want = 0, sent = 0, n = 0, at = 0;
+    DWORD size = ps ? 16 : 12, code = ps ? VIG(0x203) : CTL_CODE(FILE_DEVICE_BUS_EXTENDER, 0x801 + CODES, METHOD_BUFFERED, FILE_WRITE_DATA | FILE_READ_DATA), got;
+    OVERLAPPED o[RING]; VigBuzz m[RING]; ULONGLONG last = 0;
+    #define ASK(i) (m[i] = (VigBuzz){size, vigSerial, {0}}, ResetEvent(o[i].hEvent), \
+                    DeviceIoControl(vig, code, &m[i], size, &m[i], size, NULL, &o[i]) || GetLastError() == ERROR_IO_PENDING)
+    memset(o, 0, sizeof o);
+    for (int i = 0; i < RING; i++) o[i].hEvent = CreateEventW(NULL, TRUE, FALSE, NULL);
+    while (n < RING && ASK(n)) n++;
+    while (n == RING) {
+        int now = buzzOn ? want : 0;
+        ULONGLONG t = GetTickCount64(), due = last + (now != sent ? 30 : 1000);
+        if ((now != sent || now) && t >= due) {
+            char b[24];
+            if (buzzOn) tell(b, sprintf(b, "V\t%d\t%d", now >> 8, now & 255));
+            sent = now; last = t; continue;
+        }
+        HANDLE w[2] = {buzzStop, o[at].hEvent};
+        DWORD r = WaitForMultipleObjects(2, w, FALSE, now != sent || now ? (DWORD)(due - t) : want ? 500 : INFINITE);
+        if (r == WAIT_TIMEOUT) continue;
+        if (r != WAIT_OBJECT_0 + 1 || !GetOverlappedResult(vig, &o[at], &got, FALSE)) { if (r == WAIT_OBJECT_0 + 1 || !ASK(at)) n = at; break; }
+        want = ps ? m[at].m[1] << 8 | m[at].m[0] : m[at].m[0] << 8 | m[at].m[1];
+        if (!ASK(at)) break;
+        at = (at + 1) % RING;
+    }
+    for (int i = 0; i < RING; i++) { if (CancelIoEx(vig, &o[i]) || GetLastError() != ERROR_NOT_FOUND) GetOverlappedResult(vig, &o[i], &got, TRUE); CloseHandle(o[i].hEvent); }
+    #undef ASK
+    if (sent && buzzOn) tell("V\t0\t0", 5);
+    return 0;
+}
+static void buzz_start(int ps) { ResetEvent(buzzStop); buzzThread = CreateThread(NULL, 0, buzzer, (LPVOID)(INT_PTR)ps, 0, NULL); }
+static void buzz_end(void) { if (buzzThread) { SetEvent(buzzStop); WaitForSingleObject(buzzThread, INFINITE); CloseHandle(buzzThread); buzzThread = NULL; } }
+
 /* Plugs the controller in and out, which can take a moment, and moves the mouse for the right stick */
 static DWORD WINAPI padder(LPVOID arg) {
     double fx = 0, fy = 0; int kind = 0; LARGE_INTEGER hz, was = {{0}}, is; (void)arg;
@@ -473,6 +514,7 @@ static DWORD WINAPI padder(LPVOID arg) {
         LeaveCriticalSection(&lock);
         if (!swap) { WaitForSingleObject(padEvent, turn ? 4 : waiting ? 500 : INFINITE); continue; }
 
+        buzz_end();
         if (vig != INVALID_HANDLE_VALUE) { VigHead u = {sizeof u, vigSerial}; vig_do(vig, VIG(1), &u, sizeof u); CloseHandle(vig); vig = INVALID_HANDLE_VALUE; }
         kind = newKind; mode = 0;
         if (need) {
@@ -488,10 +530,11 @@ static DWORD WINAPI padder(LPVOID arg) {
             }
             if (mode == 1 && h != INVALID_HANDLE_VALUE) CloseHandle(h);
         }
+        if (mode == 2) buzz_start(kind);
         EnterCriticalSection(&lock);
         padMode = mode; pad_changed();
         LeaveCriticalSection(&lock);
-        char b[24]; tell(b, sprintf(b, "C\t%d\t%d", mode, kind));
+        char b[24]; tell(b, sprintf(b, "C\t%d\t%d\t1", mode, kind));      /* 1 = this app can pass on rumble */
     }
     return 0;
 }
@@ -509,9 +552,9 @@ static void pad_state(const BYTE *m) {
     pad_changed();
 }
 /* A phone came or went: give it ten seconds to say it is still a controller */
-static void pad_pause(void) { pad_release(); if (padWant) { padUntil = GetTickCount64() + 10000; SetEvent(padEvent); } }
+static void pad_pause(void) { buzzOn = 0; pad_release(); if (padWant) { padUntil = GetTickCount64() + 10000; SetEvent(padEvent); } }
 static void games_start(void) {
-    libEvent = CreateEventW(NULL, FALSE, FALSE, NULL); padEvent = CreateEventW(NULL, FALSE, FALSE, NULL);
+    libEvent = CreateEventW(NULL, FALSE, FALSE, NULL); padEvent = CreateEventW(NULL, FALSE, FALSE, NULL); buzzStop = CreateEventW(NULL, TRUE, FALSE, NULL);
     CloseHandle(CreateThread(NULL, 0, library, NULL, 0, NULL));
     CloseHandle(CreateThread(NULL, 0, padder, NULL, 0, NULL));
 }
