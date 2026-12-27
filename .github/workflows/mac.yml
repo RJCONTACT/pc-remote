@@ -22,7 +22,7 @@ jobs:
       # Results are also written as notes on the run, so they can be read without opening the log
       - run: |
           bash mac/build.sh > log 2>&1; r=$?; cat log
-          [ $r = 0 ] || echo "::error::$(grep 'error:' log | grep swift | sort -u | head -40 | awk '{printf "%s%%0A", $0}')"
+          [ $r = 0 ] || echo "::error::$(grep -E 'error:|hdiutil:' log | sort -u | head -40 | awk '{printf "%s%%0A", $0}')"
           exit $r
         shell: bash {0}
       - run: |
